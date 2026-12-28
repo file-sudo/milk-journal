@@ -134,14 +134,6 @@
     return rows.filter(r => r.date && r.date.startsWith(monthFilter.value));
   }
 
-  function getSortedMonthRows() {
-    let list = monthRows().slice().filter(r => r && r.date);
-    if (!list.length) {
-      list = rows.slice().filter(r => r && r.date);
-    }
-    return list.sort((a, b) => a.date.localeCompare(b.date));
-  }
-
   function renderOverview(list) {
     const totalReal = sumBy(list, 'real');
     overviewTotal.textContent = fmt(totalReal);
@@ -150,7 +142,10 @@
     sumFeed.textContent = fmt(sumBy(list, 'feed'));
     sumReal.textContent = fmt(totalReal);
 
-    const monthList = getSortedMonthRows();
+    const monthList = monthRows()
+      .slice()
+      .filter(r => r.date)
+      .sort((a, b) => a.date.localeCompare(b.date));
 
     const points = monthList.map(r => ({
       label: r.date,
@@ -163,7 +158,7 @@
       ariaLabel: chartMetric === 'gross' ? 'График вала' : 'График реализации'
     });
 
-    renderPrintExtra(monthList);
+    renderPrintExtra();
   }
 
   function renderQuality(list) {
@@ -300,13 +295,15 @@
   }
 
   /* Печать: 3 графика + 3 таблицы на 1 лист */
-  function renderPrintExtra(monthList) {
+  function renderPrintExtra() {
     if (!printExtra) return;
 
-    const sorted = (monthList && monthList.length ? monthList : getSortedMonthRows())
-      .filter(r => r && r.date)
-      .slice()
-      .sort((a, b) => a.date.localeCompare(b.date));
+    let source = rows.slice().filter(r => r && r.date);
+    if (monthFilter.value) {
+      const byMonth = source.filter(r => r.date.startsWith(monthFilter.value));
+      if (byMonth.length) source = byMonth;
+    }
+    const sorted = source.slice().sort((a, b) => a.date.localeCompare(b.date));
 
     const pointsReal = sorted.map(r => ({ label: r.date, value: Number(r.real) || 0 }));
     const pointsGross = sorted.map(r => ({ label: r.date, value: Number(r.gross) || 0 }));
@@ -328,11 +325,12 @@
       const rowsHtml = sorted.map(r => {
         const v = Number(r[key]) || 0;
         total += v;
-        const dateStr = r.date || '—';
-        return `<tr><td>${dateStr}</td><td style="text-align:right">${fmt(v)}</td></tr>`;
+        return `<tr><td>${r.date || '—'}</td><td style="text-align:right">${fmt(v)}</td></tr>`;
       }).join('');
 
-      const bodyHtml = rowsHtml || `<tr><td colspan="2" style="text-align:center;color:#888">Нет данных</td></tr>`;
+      const bodyHtml = rowsHtml
+        ? rowsHtml
+        : `<tr><td colspan="2" style="text-align:center;color:#888">Нет данных</td></tr>`;
 
       return `
         <div class="block">
@@ -375,7 +373,10 @@
 
   /* Модалка детализации */
   function openDetail(metricKey, title) {
-    const list = getSortedMonthRows();
+    const list = monthRows()
+      .slice()
+      .filter(r => r.date)
+      .sort((a, b) => a.date.localeCompare(b.date));
 
     if (!list.length) {
       modalTitle.textContent = title;
