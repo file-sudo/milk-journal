@@ -26,6 +26,11 @@
   const modalBody = document.getElementById('modalBody');
   const modalClose = document.getElementById('modalClose');
 
+  const printModalBackdrop = document.getElementById('printModalBackdrop');
+  const printModalClose = document.getElementById('printModalClose');
+  const printPortrait = document.getElementById('printPortrait');
+  const printLandscape = document.getElementById('printLandscape');
+
   const chartSwitch = document.getElementById('chartSwitch');
   const cardGross = document.getElementById('cardGross');
   const cardFeed = document.getElementById('cardFeed');
@@ -33,7 +38,7 @@
 
   let rows = storage.loadRows();
   let editingIndex = null;
-  let chartMetric = 'real'; // 'real' | 'gross'
+  let chartMetric = 'real';
 
   const GRADES = [
     { label: 'Экстра', color: '#34d399' },
@@ -137,7 +142,6 @@
     sumFeed.textContent = fmt(sumBy(list, 'feed'));
     sumReal.textContent = fmt(totalReal);
 
-    // График — только за выбранный месяц (или все, если месяц не выбран)
     const monthList = monthRows()
       .slice()
       .filter(r => r.date)
@@ -150,6 +154,7 @@
 
     charts.drawLineChart(lineChart, points, {
       color: chartMetric === 'gross' ? '#8b5cf6' : '#a855f7',
+      scaleLabel: chartMetric === 'gross' ? 'Вал, кг' : 'Реализация, кг',
       ariaLabel: chartMetric === 'gross' ? 'График вала' : 'График реализации'
     });
 
@@ -289,17 +294,17 @@
     });
   }
 
-  /* ---------- печать: два графика + три таблицы ---------- */
+  /* Печать: два графика + три таблицы */
   function renderPrintExtra(monthList) {
     if (!printExtra) return;
 
-    const chartPoints = monthList.map(r => ({ label: r.date, value: Number(r.real) || 0 }));
+    const chartPointsReal = monthList.map(r => ({ label: r.date, value: Number(r.real) || 0 }));
     const chartPointsGross = monthList.map(r => ({ label: r.date, value: Number(r.gross) || 0 }));
 
     const tmpReal = document.createElement('div');
     const tmpGross = document.createElement('div');
-    charts.drawLineChart(tmpReal, chartPoints, { color: '#a855f7', ariaLabel: 'График реализации' });
-    charts.drawLineChart(tmpGross, chartPointsGross, { color: '#8b5cf6', ariaLabel: 'График вала' });
+    charts.drawLineChart(tmpReal, chartPointsReal, { color: '#a855f7', scaleLabel: 'Реализация, кг', ariaLabel: 'График реализации' });
+    charts.drawLineChart(tmpGross, chartPointsGross, { color: '#8b5cf6', scaleLabel: 'Вал, кг', ariaLabel: 'График вала' });
 
     function tableFor(key, title) {
       const sorted = monthList.slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -322,6 +327,7 @@
     }
 
     printExtra.innerHTML = `
+      <div class="print-title">Отчёт за период</div>
       <div class="print-charts">
         <div class="print-chart">
           <h4>Реализация</h4>
@@ -339,7 +345,7 @@
       </div>`;
   }
 
-  /* ---------- модальное окно детализации ---------- */
+  /* Модалка детализации */
   function openDetail(metricKey, title) {
     const list = monthRows()
       .slice()
@@ -374,23 +380,46 @@
     modalBackdrop.classList.add('open');
   }
 
-  function closeModal() {
-    modalBackdrop.classList.remove('open');
+  function closeModal() { modalBackdrop.classList.remove('open'); }
+  modalClose.addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+  /* Модалка печати */
+  function openPrintModal() { printModalBackdrop.classList.add('open'); }
+  function closePrintModal() { printModalBackdrop.classList.remove('open'); }
+  printModalClose.addEventListener('click', closePrintModal);
+  printModalBackdrop.addEventListener('click', (e) => { if (e.target === printModalBackdrop) closePrintModal(); });
+
+  function applyPrintOrientation(orient) {
+    const styleId = 'printOrientationStyle';
+    let styleEl = document.getElementById(styleId);
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = styleId;
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `@page { size: A4 ${orient}; margin: 12mm; }`;
   }
 
-  modalClose.addEventListener('click', closeModal);
-  modalBackdrop.addEventListener('click', (e) => {
-    if (e.target === modalBackdrop) closeModal();
+  printPortrait.addEventListener('click', () => {
+    applyPrintOrientation('portrait');
+    closePrintModal();
+    setTimeout(() => window.print(), 100);
   });
+  printLandscape.addEventListener('click', () => {
+    applyPrintOrientation('landscape');
+    closePrintModal();
+    setTimeout(() => window.print(), 100);
+  });
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Escape') { closeModal(); closePrintModal(); }
   });
 
   cardGross.addEventListener('click', () => openDetail('gross', 'Вал по дням'));
   cardFeed.addEventListener('click', () => openDetail('feed', 'Выпойка по дням'));
   cardReal.addEventListener('click', () => openDetail('real', 'Реализация по дням'));
 
-  /* ---------- переключатель графика ---------- */
   chartSwitch.addEventListener('click', (e) => {
     const btn = e.target.closest('.chip');
     if (!btn) return;
@@ -498,7 +527,8 @@
 
   monthFilter.addEventListener('change', renderAll);
   diffModeEl.addEventListener('change', renderAll);
-  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  document.getElementById('printBtn').addEventListener('click', openPrintModal);
 
   document.getElementById('exportBtn').addEventListener('click', () => {
     storage.exportJSON(rows);
