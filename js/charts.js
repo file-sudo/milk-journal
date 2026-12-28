@@ -1,4 +1,4 @@
-/* SVG-график и кольцевой индикатор */
+/* SVG-график (шкала слева, дата у точки) + кольцо */
 (function (global) {
   const NS = 'http://www.w3.org/2000/svg';
 
@@ -6,6 +6,11 @@
     const node = document.createElementNS(NS, tag);
     for (const k in attrs) node.setAttribute(k, attrs[k]);
     return node;
+  }
+
+  function fmtVal(v) {
+    if (v === null || v === undefined || isNaN(v)) return '—';
+    return Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
   }
 
   function drawLineChart(container, points, opts = {}) {
@@ -16,10 +21,11 @@
     }
 
     const color = opts.color || '#a855f7';
+    const scaleLabel = opts.scaleLabel || '';
     const gradId = 'fillGrad' + Math.random().toString(36).slice(2, 7);
 
-    const W = 640, H = 230;
-    const padL = 46, padR = 16, padT = 18, padB = 34;
+    const W = 640, H = 260;
+    const padL = 68, padR = 22, padT = 30, padB = 44;
     const innerW = W - padL - padR;
     const innerH = H - padT - padB;
 
@@ -44,7 +50,22 @@
     grad.appendChild(el('stop', { offset: '0%', 'stop-color': color, 'stop-opacity': '0.45' }));
     grad.appendChild(el('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': '0' }));
     defs.appendChild(grad);
+
+    const shadowId = 'shadow' + gradId;
+    const filter = el('filter', { id: shadowId, x: '-50%', y: '-50%', width: '200%', height: '200%' });
+    filter.appendChild(el('feDropShadow', { dx: 0, dy: 2, stdDeviation: 2, 'flood-color': '#000', 'flood-opacity': '0.5' }));
+    defs.appendChild(filter);
     svg.appendChild(defs);
+
+    if (scaleLabel) {
+      const sl = el('text', {
+        x: 18, y: padT + innerH / 2, 'text-anchor': 'middle',
+        fill: '#a79bc4', 'font-size': 11, 'font-weight': 700,
+        transform: `rotate(-90 18 ${padT + innerH / 2})`
+      });
+      sl.textContent = scaleLabel;
+      svg.appendChild(sl);
+    }
 
     const gridCount = 4;
     for (let g = 0; g <= gridCount; g++) {
@@ -55,10 +76,10 @@
       }));
       const val = maxV - (range / gridCount) * g;
       const txt = el('text', {
-        x: padL - 8, y: gy + 4, 'text-anchor': 'end',
+        x: padL - 10, y: gy + 4, 'text-anchor': 'end',
         fill: '#a79bc4', 'font-size': 10
       });
-      txt.textContent = Math.round(val);
+      txt.textContent = Math.round(val).toLocaleString('ru-RU');
       svg.appendChild(txt);
     }
 
@@ -79,7 +100,7 @@
       return d;
     }
 
-    const pts = points.map((p, i) => ({ x: x(i), y: y(values[i]) }));
+    const pts = points.map((p, i) => ({ x: x(i), y: y(values[i]), raw: p }));
     const lineD = smoothPath(pts);
     const areaD = `${lineD} L ${pts[pts.length - 1].x} ${padT + innerH} L ${pts[0].x} ${padT + innerH} Z`;
     svg.appendChild(el('path', { d: areaD, fill: `url(#${gradId})` }));
@@ -88,18 +109,55 @@
       'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'
     }));
 
-    pts.forEach((p) => {
-      svg.appendChild(el('circle', {
-        cx: p.x, cy: p.y, r: 3.6,
-        fill: '#0f0a1a', stroke: color, 'stroke-width': 2
-      }));
-    });
+    const tipGroup = el('g', { style: 'opacity:0; transition: opacity .12s;' });
+    const tipRect = el('rect', { rx: 6, ry: 6, fill: '#241a3d', stroke: color, 'stroke-width': 1, filter: `url(#${shadowId})` });
+    const tipText = el('text', { fill: '#f5f3ff', 'font-size': 11, 'font-weight': 600 });
+    tipGroup.appendChild(tipRect);
+    tipGroup.appendChild(tipText);
+    const tipW = 150, tipH = 34;
 
-    const labelEvery = Math.ceil(points.length / 8);
+    pts.forEach((p, i) => {
+      const hit = el('circle', { cx: p.x, cy: p.y, r: 14, fill: 'transparent', style: 'cursor:pointer;' });
+      const dot = el('circle', { cx: p.x, cy: p.y, r: 4, fill: '#0f0a1a', stroke: color, 'stroke-width': 2 });
+
+      function showTip() {
+        const dateStr = String(p.raw.label || '');
+        const valStr = fmtVal(values[i]);
+        tipText.textContent = `${dateStr} — ${valStr}`;
+        let tx = p.x + 12;
+        let ty = p.y - tipH - 10;
+        if (tx + tipW > W - 4) tx = p.x - tipW - 12;
+        if (tx < 4) tx = 4;
+        if (ty < 4) ty = p.y + 14;
+        tipRect.setAttribute('x', tx);
+        tipRect.setAttribute('y', ty);
+        tipRect.setAttribute('width', tipW);
+        tipRect.setAttribute('height', tipH);
+        tipText.setAttribute('x', tx + 10);
+        tipText.setAttribute('y', ty + 21);
+        tipGroup.style.opacity = 1;
+        dot.setAttribute('r', 5.5);
+      }
+      function hideTip() {
+        tipGroup.style.opacity = 0;
+        dot.setAttribute('r', 4);
+      }
+
+      hit.addEventListener('mouseenter', showTip);
+      hit.addEventListener('mouseleave', hideTip);
+      hit.addEventListener('touchstart', (e) => { e.preventDefault(); showTip(); }, { passive: false });
+      hit.addEventListener('touchend', () => setTimeout(hideTip, 1500));
+
+      svg.appendChild(dot);
+      svg.appendChild(hit);
+    });
+    svg.appendChild(tipGroup);
+
+    const labelEvery = Math.max(1, Math.ceil(points.length / 7));
     points.forEach((p, i) => {
       if (i % labelEvery !== 0 && i !== points.length - 1) return;
       const t = el('text', {
-        x: x(i), y: H - 10, 'text-anchor': 'middle',
+        x: x(i), y: H - 12, 'text-anchor': 'middle',
         fill: '#a79bc4', 'font-size': 10
       });
       t.textContent = String(p.label).slice(5);
@@ -144,17 +202,11 @@
 
     const extra = segments.find(s => s.label === 'Экстра');
     const extraPct = extra ? Math.round((extra.value / total) * 100) : 0;
-    const big = el('text', {
-      x: cx, y: cy + 2, 'text-anchor': 'middle',
-      fill: '#f5f3ff', 'font-size': 24, 'font-weight': 800
-    });
+    const big = el('text', { x: cx, y: cy + 2, 'text-anchor': 'middle', fill: '#f5f3ff', 'font-size': 24, 'font-weight': 800 });
     big.textContent = extraPct + '%';
     svg.appendChild(big);
 
-    const small = el('text', {
-      x: cx, y: cy + 18, 'text-anchor': 'middle',
-      fill: '#a79bc4', 'font-size': 9
-    });
+    const small = el('text', { x: cx, y: cy + 18, 'text-anchor': 'middle', fill: '#a79bc4', 'font-size': 9 });
     small.textContent = 'Экстра';
     svg.appendChild(small);
 
