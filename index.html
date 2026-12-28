@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#7c3aed">
+<meta name="theme-color" content="#0f0a1a">
 <title>Молоко — журнал</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%234c1d95'/%3E%3Cpath d='M32 14 L22 8 L20 20 Z M32 14 L42 8 L44 20 Z' fill='%23a855f7'/%3E%3Cpath d='M20 20 L32 14 L44 20 L46 34 L32 46 L18 34 Z' fill='%23a855f7'/%3E%3Ccircle cx='26' cy='28' r='2.4' fill='%23120b1f'/%3E%3Ccircle cx='38' cy='28' r='2.4' fill='%23120b1f'/%3E%3Cpath d='M12 30 L22 29 M12 34 L22 33 M52 30 L42 29 M52 34 L42 33' stroke='%23d8b4fe' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -29,7 +29,7 @@
 </div>
 
 <main>
-  <!-- Вкладка 1: Ввод -->
+  <!-- Ввод -->
   <section class="tab-panel active" id="tab-input">
     <div class="card">
       <div class="head-with-logo">
@@ -75,26 +75,49 @@
     </div>
   </section>
 
-  <!-- Вкладка 2: Обзор -->
+  <!-- Обзор -->
   <section class="tab-panel" id="tab-overview">
     <div class="card">
       <div class="card-head">
         <h2>Обзор</h2>
         <input type="month" id="monthFilter" class="month-input">
       </div>
+
       <div class="big-number" id="overviewTotal">—</div>
       <div class="muted">реализация за период</div>
+
+      <div class="chart-switch" id="chartSwitch">
+        <button class="chip active" data-metric="real">Реализация</button>
+        <button class="chip" data-metric="gross">Вал</button>
+      </div>
+
       <div class="chart-wrap" id="lineChart"></div>
+
       <div class="mini-cards">
-        <div class="mini-card"><span class="mini-label">Вал</span><span class="mini-value" id="sumGross">—</span></div>
-        <div class="mini-card"><span class="mini-label">Выпойка</span><span class="mini-value" id="sumFeed">—</span></div>
-        <div class="mini-card"><span class="mini-label">Реализация</span><span class="mini-value" id="sumReal">—</span></div>
-        <div class="mini-card"><span class="mini-label">Разница</span><span class="mini-value" id="sumDiff">—</span></div>
+        <button class="mini-card clickable" id="cardGross" type="button">
+          <span class="mini-label">Вал</span>
+          <span class="mini-value" id="sumGross">—</span>
+        </button>
+        <button class="mini-card clickable" id="cardFeed" type="button">
+          <span class="mini-label">Выпойка</span>
+          <span class="mini-value" id="sumFeed">—</span>
+        </button>
+        <button class="mini-card clickable" id="cardReal" type="button">
+          <span class="mini-label">Реализация</span>
+          <span class="mini-value" id="sumReal">—</span>
+        </button>
+        <div class="mini-card">
+          <span class="mini-label">Разница</span>
+          <span class="mini-value stub">Доработать</span>
+        </div>
       </div>
     </div>
+
+    <!-- Скрытый блок для печати: два графика + таблицы -->
+    <div class="print-extra" id="printExtra"></div>
   </section>
 
-  <!-- Вкладка 3: Качество -->
+  <!-- Качество -->
   <section class="tab-panel" id="tab-quality">
     <div class="card">
       <h2>Качество</h2>
@@ -106,7 +129,7 @@
     </div>
   </section>
 
-  <!-- Вкладка 4: Журнал -->
+  <!-- Журнал -->
   <section class="tab-panel" id="tab-journal">
     <div class="card">
       <div class="card-head">
@@ -129,6 +152,17 @@
     </div>
   </section>
 </main>
+
+<!-- Модальное окно детализации -->
+<div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3 id="modalTitle">Детализация</h3>
+      <button class="modal-close" id="modalClose" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
 
 <button class="to-top no-print" id="toTop" aria-label="Наверх">↑</button>
 
