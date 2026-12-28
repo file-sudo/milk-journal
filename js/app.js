@@ -134,6 +134,14 @@
     return rows.filter(r => r.date && r.date.startsWith(monthFilter.value));
   }
 
+  function getSortedMonthRows() {
+    let list = monthRows().slice().filter(r => r && r.date);
+    if (!list.length) {
+      list = rows.slice().filter(r => r && r.date);
+    }
+    return list.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
   function renderOverview(list) {
     const totalReal = sumBy(list, 'real');
     overviewTotal.textContent = fmt(totalReal);
@@ -142,10 +150,7 @@
     sumFeed.textContent = fmt(sumBy(list, 'feed'));
     sumReal.textContent = fmt(totalReal);
 
-    const monthList = monthRows()
-      .slice()
-      .filter(r => r.date)
-      .sort((a, b) => a.date.localeCompare(b.date));
+    const monthList = getSortedMonthRows();
 
     const points = monthList.map(r => ({
       label: r.date,
@@ -298,7 +303,7 @@
   function renderPrintExtra(monthList) {
     if (!printExtra) return;
 
-    const sorted = (monthList || [])
+    const sorted = (monthList && monthList.length ? monthList : getSortedMonthRows())
       .filter(r => r && r.date)
       .slice()
       .sort((a, b) => a.date.localeCompare(b.date));
@@ -370,10 +375,7 @@
 
   /* Модалка детализации */
   function openDetail(metricKey, title) {
-    const list = monthRows()
-      .slice()
-      .filter(r => r.date)
-      .sort((a, b) => a.date.localeCompare(b.date));
+    const list = getSortedMonthRows();
 
     if (!list.length) {
       modalTitle.textContent = title;
