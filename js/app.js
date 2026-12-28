@@ -294,7 +294,7 @@
     });
   }
 
-  /* Печать: 2 графика + 3 таблицы + качество + журнал на 1 лист */
+  /* Печать: 3 графика + 3 таблицы на 1 лист */
   function renderPrintExtra(monthList) {
     if (!printExtra) return;
 
@@ -307,6 +307,13 @@
     const chartGross = document.createElement('div');
     charts.drawLineChart(chartReal, pointsReal, { color: '#a855f7', scaleLabel: 'Реализация', ariaLabel: 'Реализация' });
     charts.drawLineChart(chartGross, pointsGross, { color: '#8b5cf6', scaleLabel: 'Вал', ariaLabel: 'Вал' });
+
+    const counts = {};
+    GRADES.forEach(g => counts[g.label] = 0);
+    sorted.forEach(r => { if (counts[r.grade] !== undefined) counts[r.grade] += 1; });
+    const segments = GRADES.map(g => ({ label: g.label, value: counts[g.label], color: g.color }));
+    const tmpRing = document.createElement('div');
+    charts.drawRing(tmpRing, segments);
 
     function tableFor(key, title) {
       let total = 0;
@@ -327,82 +334,26 @@
         </div>`;
     }
 
-    const counts = {};
-    GRADES.forEach(g => counts[g.label] = 0);
-    sorted.forEach(r => { if (counts[r.grade] !== undefined) counts[r.grade] += 1; });
-    const segments = GRADES.map(g => ({ label: g.label, value: counts[g.label], color: g.color }));
-
-    const tmpRing = document.createElement('div');
-    charts.drawRing(tmpRing, segments);
-
-    const totalCount = sorted.length || 1;
-    const gradeText = GRADES.map(g => {
-      const pct = Math.round((counts[g.label] / totalCount) * 100);
-      return `<div><span>${g.label}</span><b>${pct}%</b></div>`;
-    }).join('');
-
-    const metrics = [
-      { key: 'fat', label: 'Жир' },
-      { key: 'protein', label: 'Белок' },
-      { key: 'somatic', label: 'Соматика' },
-      { key: 'acidity', label: 'Кислотность' },
-      { key: 'density', label: 'Плотность' }
-    ];
-    const metricsHtml = metrics.map(m => {
-      const avg = averageBy(sorted, m.key);
-      return `<div><span>${m.label}</span><b>${avg === null ? '—' : fmt(avg)}</b></div>`;
-    }).join('');
-
-    const journalRows = sorted.map(r => `
-      <tr>
-        <td>${r.date || '—'}</td>
-        <td style="text-align:right">${fmt(r.gross)}</td>
-        <td style="text-align:right">${fmt(r.feed)}</td>
-        <td style="text-align:right">${fmt(r.real)}</td>
-        <td style="text-align:right">${fmt(r.fat)}</td>
-        <td style="text-align:right">${fmt(r.protein)}</td>
-        <td style="text-align:right">${fmt(r.somatic, 0)}</td>
-        <td style="text-align:right">${fmt(r.acidity)}</td>
-        <td style="text-align:right">${fmt(r.density, 0)}</td>
-        <td>${r.grade || ''}</td>
-      </tr>`).join('');
-
     printExtra.innerHTML = `
       <div class="print-sheet">
-        <div class="block">
-          <h4>Реализация</h4>
-          ${chartReal.innerHTML}
-        </div>
-        <div class="block">
-          <h4>Вал</h4>
-          ${chartGross.innerHTML}
-        </div>
-        ${tableFor('gross', 'Вал по дням')}
-        ${tableFor('real', 'Реализация по дням')}
-        ${tableFor('feed', 'Выпойка по дням')}
-        <div class="block">
-          <h4>Качество</h4>
-          <div class="quality-inline">
-            <div class="ring">${tmpRing.innerHTML}</div>
-            <div class="q-metrics">
-              ${gradeText}
-              ${metricsHtml}
-            </div>
+        <div class="print-charts-row">
+          <div class="block">
+            <h4>Реализация</h4>
+            ${chartReal.innerHTML}
+          </div>
+          <div class="block">
+            <h4>Вал</h4>
+            ${chartGross.innerHTML}
+          </div>
+          <div class="block">
+            <h4>Качество</h4>
+            ${tmpRing.innerHTML}
           </div>
         </div>
-        <div class="block journal-table">
-          <h4>Журнал</h4>
-          <table>
-            <thead>
-              <tr>
-                <th>Дата</th><th style="text-align:right">Вал</th><th style="text-align:right">Выпойка</th>
-                <th style="text-align:right">Реализация</th><th style="text-align:right">Жир</th>
-                <th style="text-align:right">Белок</th><th style="text-align:right">Соматика</th>
-                <th style="text-align:right">Кислотн.</th><th style="text-align:right">Плотн.</th><th>Сорт</th>
-              </tr>
-            </thead>
-            <tbody>${journalRows}</tbody>
-          </table>
+        <div class="print-tables-row">
+          ${tableFor('gross', 'Вал по дням')}
+          ${tableFor('real', 'Реализация по дням')}
+          ${tableFor('feed', 'Выпойка по дням')}
         </div>
       </div>`;
   }
