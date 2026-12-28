@@ -245,39 +245,80 @@ body.light .bottom-nav { background: rgba(255,255,255,.92); }
 @keyframes mouseSwing { 0% { transform: rotate(0deg); } 25% { transform: rotate(-8deg); } 50% { transform: rotate(0deg); } 75% { transform: rotate(8deg); } 100% { transform: rotate(0deg); } }
 @keyframes mouseFade { to { opacity: 0; transform: scale(1.15); } }
 
-/* Печать */
 .print-extra { display: none; }
 
-@media print {
-  :root { --bg: #fff; --card: #fff; --card-2: #fff; --text: #000; --muted: #555; --border: #ccc; }
-  body { background: #fff; color: #000; }
-  .no-print, .bottom-nav, .splash, .to-top, .modal-backdrop, .chart-switch,
-  .card-head select, .card-head input, #form, .actions, .mini-cards { display: none !important; }
-  main { max-width: none; padding: 0; }
-  .card { border: none; box-shadow: none; padding: 0; }
-  .tab-panel { display: block !important; }
-  .table-scroll { overflow: visible; }
-  table { min-width: 0; font-size: 11px; }
-  .jcards { display: none !important; }
-  .badge { border: 1px solid #999; background: transparent !important; color: #000 !important; }
-  .big-number { color: #000; background: none; -webkit-text-fill-color: #000; }
+/* ---------- ПЕЧАТЬ: всё на 1 лист ---------- */
+@page { size: A4 portrait; margin: 8mm; }
 
-  .print-extra { display: block !important; }
-  .print-title { font-size: 16px; font-weight: 800; margin: 0 0 8px; }
-  .print-charts { display: flex; gap: 12px; margin: 10px 0; }
-  .print-charts .print-chart { flex: 1; border: 1px solid #ccc; border-radius: 8px; padding: 8px; }
-  .print-charts h4 { margin: 0 0 6px; font-size: 12px; }
-  .print-charts svg { width: 100%; height: auto; display: block; }
-  .print-tables { display: flex; gap: 12px; margin-top: 10px; page-break-inside: avoid; }
-  .print-tables .print-table { flex: 1; border: 1px solid #ccc; border-radius: 8px; padding: 8px; }
-  .print-table h4 { margin: 0 0 4px; font-size: 12px; }
-  .print-table table { min-width: 0; font-size: 10px; width: 100%; }
-  .print-table th, .print-table td { padding: 3px 4px; }
+@media print {
+  :root { --bg: #fff; --card: #fff; --card-2: #fff; --text: #000; --muted: #444; --border: #bbb; }
+  html, body { background: #fff !important; color: #000 !important; }
+  body { font-size: 10px; }
+
+  .no-print, .bottom-nav, .splash, .to-top, .modal-backdrop,
+  .chart-switch, .card-head select, .card-head input, #form, .actions,
+  .mini-cards, .big-number, .quality-list, .jcards, .to-top { display: none !important; }
+
+  main { max-width: none; padding: 0; margin: 0; }
+
+  .tab-panel { display: none !important; }
+  #tab-overview, #tab-journal { display: block !important; }
+
+  #tab-overview > .card { display: none !important; }
+  #tab-overview > .print-extra { display: block !important; }
+
+  .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 0 6px !important; }
+
+  #tab-journal .card { padding: 0 !important; }
+  #tab-journal .card-head { margin-bottom: 4px; }
+  #tab-journal .table-scroll { display: block !important; overflow: visible !important; }
+  #tab-journal table { min-width: 0 !important; width: 100% !important; font-size: 8.5px !important; }
+  #tab-journal th, #tab-journal td { padding: 3px 3px !important; }
+  #tab-journal .btn-edit, #tab-journal .btn-danger { display: none !important; }
+
+  .print-extra { display: block !important; font-size: 9.5px; }
+  .print-sheet {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    page-break-inside: avoid;
+  }
+  .print-sheet .block {
+    border: 1px solid #bbb;
+    border-radius: 6px;
+    padding: 4px 6px;
+    page-break-inside: avoid;
+  }
+  .print-sheet .block.full { grid-column: 1 / -1; }
+  .print-sheet h4 { margin: 0 0 3px; font-size: 9px; font-weight: 800; }
+
+  .print-sheet svg { width: 100% !important; height: auto !important; max-height: 150px; display: block; }
+
+  .print-sheet table { min-width: 0 !important; width: 100% !important; font-size: 8px !important; }
+  .print-sheet th, .print-sheet td { padding: 2px 3px !important; }
+
+  .print-sheet .quality-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 8.5px;
+  }
+  .print-sheet .quality-inline .ring { width: 76px; height: 76px; flex: 0 0 76px; }
+  .print-sheet .quality-inline svg { max-height: 76px; }
+  .print-sheet .quality-inline .q-metrics { flex: 1; }
+  .print-sheet .quality-inline .q-metrics div { display: flex; justify-content: space-between; border-bottom: 1px dotted #ccc; padding: 1px 0; }
+
+  .print-sheet .journal-table { grid-column: 1 / -1; }
+  .print-sheet .journal-table table { font-size: 7.6px !important; }
+  .print-sheet .journal-table th, .print-sheet .journal-table td { padding: 1.5px 2px !important; }
+
+  .print-title { display: none !important; }
+  .badge { border: 1px solid #999; background: transparent !important; color: #000 !important; }
+
+  .page-break { display: none; }
 }
 
-/* Ориентация печати */
-@page { margin: 12mm; }
-
+/* ---------- Адаптив ---------- */
 @media (min-width: 640px) {
   .form { grid-template-columns: repeat(2, 1fr); }
   .form-actions { grid-column: 1 / -1; }
