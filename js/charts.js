@@ -60,7 +60,7 @@
     if (scaleLabel) {
       const sl = el('text', {
         x: 18, y: padT + innerH / 2, 'text-anchor': 'middle',
-        fill: '#a79bc4', 'font-size': 11, 'font-weight': 700,
+        fill: '#555', 'font-size': 11, 'font-weight': 700,
         transform: `rotate(-90 18 ${padT + innerH / 2})`
       });
       sl.textContent = scaleLabel;
@@ -77,7 +77,7 @@
       const val = maxV - (range / gridCount) * g;
       const txt = el('text', {
         x: padL - 10, y: gy + 4, 'text-anchor': 'end',
-        fill: '#a79bc4', 'font-size': 10
+        fill: '#555', 'font-size': 10
       });
       txt.textContent = Math.round(val).toLocaleString('ru-RU');
       svg.appendChild(txt);
@@ -158,7 +158,7 @@
       if (i % labelEvery !== 0 && i !== points.length - 1) return;
       const t = el('text', {
         x: x(i), y: H - 12, 'text-anchor': 'middle',
-        fill: '#a79bc4', 'font-size': 10
+        fill: '#555', 'font-size': 10
       });
       t.textContent = String(p.label).slice(5);
       svg.appendChild(t);
@@ -178,7 +178,7 @@
     svg.appendChild(el('circle', { cx, cy, r, fill: 'none', stroke: '#241a3d', 'stroke-width': 11 }));
 
     if (!total) {
-      const txt = el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', fill: '#a79bc4', 'font-size': 10 });
+      const txt = el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', fill: '#555', 'font-size': 10 });
       txt.textContent = 'нет данных';
       svg.appendChild(txt);
       container.appendChild(svg);
@@ -202,11 +202,11 @@
 
     const extra = segments.find(s => s.label === 'Экстра');
     const extraPct = extra ? Math.round((extra.value / total) * 100) : 0;
-    const big = el('text', { x: cx, y: cy + 2, 'text-anchor': 'middle', fill: '#f5f3ff', 'font-size': 24, 'font-weight': 800 });
+    const big = el('text', { x: cx, y: cy + 2, 'text-anchor': 'middle', fill: '#111', 'font-size': 24, 'font-weight': 800 });
     big.textContent = extraPct + '%';
     svg.appendChild(big);
 
-    const small = el('text', { x: cx, y: cy + 18, 'text-anchor': 'middle', fill: '#a79bc4', 'font-size': 9 });
+    const small = el('text', { x: cx, y: cy + 18, 'text-anchor': 'middle', fill: '#333', 'font-size': 9 });
     small.textContent = 'Экстра';
     svg.appendChild(small);
 
