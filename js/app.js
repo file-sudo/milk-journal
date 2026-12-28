@@ -16,8 +16,12 @@
   const sumFeed = document.getElementById('sumFeed');
   const sumReal = document.getElementById('sumReal');
   const sumDiff = document.getElementById('sumDiff');
+  const formSubtitle = document.getElementById('formSubtitle');
+  const submitBtn = document.getElementById('submitBtn');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
 
   let rows = storage.loadRows();
+  let editingIndex = null;
 
   const GRADES = [
     { label: 'Экстра', color: '#34c759' },
@@ -183,7 +187,7 @@
       const diff = diffForRow(r, rows);
       return `
         <tr>
-          <td>${r.date}</td>
+          <td>${r.date || '—'}</td>
           <td class="num">${fmt(r.gross)}</td>
           <td class="num">${fmt(r.feed)}</td>
           <td class="num">${fmt(r.real)}</td>
@@ -194,7 +198,10 @@
           <td class="num">${fmt(r.acidity)}</td>
           <td class="num">${fmt(r.density, 0)}</td>
           <td>${gradeBadge(r.grade)}</td>
-          <td class="no-print"><button class="btn-danger" data-del="${idx}">Удалить</button></td>
+          <td class="no-print">
+            <button class="btn-edit" data-edit="${idx}">✎</button>
+            <button class="btn-danger" data-del="${idx}">Удалить</button>
+          </td>
         </tr>`;
     }).join('');
 
@@ -226,6 +233,10 @@
         renderAll();
       });
     });
+
+    tableWrap.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => startEdit(Number(btn.dataset.edit)));
+    });
   }
 
   function renderAll() {
@@ -235,12 +246,49 @@
     renderJournal(list);
   }
 
+  /* ---------- форма: добавить / сохранить ---------- */
+  function resetForm(keepDate) {
+    const d = keepDate ? document.getElementById('date').value : '';
+    form.reset();
+    document.getElementById('date').value = d;
+  }
+
+  function fillForm(r) {
+    document.getElementById('date').value = r.date || '';
+    document.getElementById('gross').value = r.gross ?? '';
+    document.getElementById('feed').value = r.feed ?? '';
+    document.getElementById('real').value = r.real ?? '';
+    document.getElementById('fat').value = r.fat ?? '';
+    document.getElementById('protein').value = r.protein ?? '';
+    document.getElementById('somatic').value = r.somatic ?? '';
+    document.getElementById('acidity').value = r.acidity ?? '';
+    document.getElementById('density').value = r.density ?? '';
+    document.getElementById('grade').value = r.grade || 'Экстра';
+  }
+
+  function startEdit(idx) {
+    editingIndex = idx;
+    fillForm(rows[idx]);
+    formSubtitle.textContent = 'Редактирование записи';
+    submitBtn.textContent = 'Сохранить';
+    cancelEditBtn.style.display = 'inline-block';
+    activateTab('input');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function stopEdit() {
+    editingIndex = null;
+    formSubtitle.textContent = 'Новая запись';
+    submitBtn.textContent = 'Добавить';
+    cancelEditBtn.style.display = 'none';
+  }
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const val = (id) => document.getElementById(id).value;
     const numOrNull = (id) => val(id) === '' ? null : parseFloat(val(id));
 
-    rows.push({
+    const record = {
       date: val('date'),
       gross: parseFloat(val('gross')) || 0,
       feed: parseFloat(val('feed')) || 0,
@@ -251,17 +299,41 @@
       acidity: numOrNull('acidity'),
       density: numOrNull('density'),
       grade: val('grade')
-    });
+    };
 
+    if (editingIndex !== null) {
+      rows[editingIndex] = record;
+      storage.saveRows(rows);
+      stopEdit();
+      resetForm(true);
+      renderAll();
+      activateTab('journal');
+      return;
+    }
+
+    rows.push(record);
     storage.saveRows(rows);
 
     const keepDate = val('date');
-    form.reset();
+    resetForm(true);
     document.getElementById('date').value = keepDate;
 
     renderAll();
   });
 
+  cancelEditBtn.addEventListener('click', () => {
+    stopEdit();
+    resetForm(true);
+    if (!document.getElementById('date').value) {
+      const t = new Date();
+      document.getElementById('date').value =
+        t.getFullYear() + '-' +
+        String(t.getMonth() + 1).padStart(2, '0') + '-' +
+        String(t.getDate()).padStart(2, '0');
+    }
+  });
+
+  /* дата по умолчанию */
   if (!document.getElementById('date').value) {
     const t = new Date();
     document.getElementById('date').value =
