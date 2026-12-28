@@ -19,14 +19,15 @@
   const formSubtitle = document.getElementById('formSubtitle');
   const submitBtn = document.getElementById('submitBtn');
   const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const toTop = document.getElementById('toTop');
 
   let rows = storage.loadRows();
   let editingIndex = null;
 
   const GRADES = [
-    { label: 'Экстра', color: '#34c759' },
-    { label: 'Высший', color: '#5aa0ff' },
-    { label: 'Первый', color: '#ffc400' }
+    { label: 'Экстра', color: '#34d399' },
+    { label: 'Высший', color: '#8b5cf6' },
+    { label: 'Первый', color: '#facc15' }
   ];
 
   function fmt(n, digits = 2) {
@@ -78,27 +79,29 @@
 
     if (mode === 'day') {
       const prev = list
-        .filter(r => r !== row && r.date < row.date)
+        .filter(r => r !== row && r.date && row.date && r.date < row.date)
         .sort((a, b) => b.date.localeCompare(a.date))[0];
       if (!prev) return null;
       return realOf(row) - realOf(prev);
     }
 
     if (mode === 'inmonth') {
+      if (!row.date) return null;
       const month = row.date.slice(0, 7);
       const inMonth = list
-        .filter(r => r.date.slice(0, 7) === month)
+        .filter(r => r.date && r.date.slice(0, 7) === month)
         .sort((a, b) => a.date.localeCompare(b.date));
       if (!inMonth.length) return null;
       return realOf(row) - realOf(inMonth[0]);
     }
 
     if (mode === 'month') {
+      if (!row.date) return null;
       const month = row.date.slice(0, 7);
       const [y, m] = month.split('-').map(Number);
       const prevMonth = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}`;
-      const curSum = sumBy(list.filter(r => r.date.slice(0, 7) === month), 'real');
-      const prevSum = sumBy(list.filter(r => r.date.slice(0, 7) === prevMonth), 'real');
+      const curSum = sumBy(list.filter(r => r.date && r.date.slice(0, 7) === month), 'real');
+      const prevSum = sumBy(list.filter(r => r.date && r.date.slice(0, 7) === prevMonth), 'real');
       if (!curSum && !prevSum) return null;
       return curSum - prevSum;
     }
@@ -121,7 +124,7 @@
     if (monthFilter.value) {
       const [y, m] = monthFilter.value.split('-').map(Number);
       const prevMonth = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}`;
-      const prevSum = sumBy(rows.filter(r => r.date.startsWith(prevMonth)), 'real');
+      const prevSum = sumBy(rows.filter(r => r.date && r.date.startsWith(prevMonth)), 'real');
       sumDiff.innerHTML = fmtDiff(totalReal - prevSum);
     } else {
       sumDiff.innerHTML = '—';
@@ -129,6 +132,7 @@
 
     const points = list
       .slice()
+      .filter(r => r.date)
       .sort((a, b) => a.date.localeCompare(b.date))
       .map(r => ({ label: r.date, value: Number(r.real) || 0 }));
 
@@ -182,7 +186,36 @@
       return;
     }
 
-    const trs = list.map((r) => {
+    // Карточки (мобильные)
+    const cards = list.map(r => {
+      const idx = rows.indexOf(r);
+      const diff = diffForRow(r, rows);
+      return `
+        <div class="jcard">
+          <div class="jcard-top">
+            <span class="jcard-date">${r.date || '—'}</span>
+            ${gradeBadge(r.grade)}
+          </div>
+          <div class="jcard-grid">
+            <div><span>Вал:</span> <b>${fmt(r.gross)}</b></div>
+            <div><span>Выпойка:</span> <b>${fmt(r.feed)}</b></div>
+            <div><span>Реализация:</span> <b>${fmt(r.real)}</b></div>
+            <div><span>Разница:</span> ${fmtDiff(diff)}</div>
+            <div><span>Жир:</span> <b>${fmt(r.fat)}</b></div>
+            <div><span>Белок:</span> <b>${fmt(r.protein)}</b></div>
+            <div><span>Соматика:</span> <b>${fmt(r.somatic, 0)}</b></div>
+            <div><span>Кислотн.:</span> <b>${fmt(r.acidity)}</b></div>
+            <div><span>Плотность:</span> <b>${fmt(r.density, 0)}</b></div>
+          </div>
+          <div class="jcard-actions no-print">
+            <button class="btn-edit" data-edit="${idx}">✎</button>
+            <button class="btn-danger" data-del="${idx}">Удалить</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    // Таблица (десктоп)
+    const trs = list.map(r => {
       const idx = rows.indexOf(r);
       const diff = diffForRow(r, rows);
       return `
@@ -206,25 +239,28 @@
     }).join('');
 
     tableWrap.innerHTML = `
-      <table>
-        <thead>
-          <tr>
-            <th>Дата</th>
-            <th class="num">Вал</th>
-            <th class="num">На выпойку</th>
-            <th class="num">Реализация</th>
-            <th class="num">Разница реализации</th>
-            <th class="num">Жир</th>
-            <th class="num">Белок</th>
-            <th class="num">Соматика</th>
-            <th class="num">Кислотность</th>
-            <th class="num">Плотность</th>
-            <th>Сорт</th>
-            <th class="no-print"></th>
-          </tr>
-        </thead>
-        <tbody>${trs}</tbody>
-      </table>`;
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th class="num">Вал</th>
+              <th class="num">На выпойку</th>
+              <th class="num">Реализация</th>
+              <th class="num">Разница реализации</th>
+              <th class="num">Жир</th>
+              <th class="num">Белок</th>
+              <th class="num">Соматика</th>
+              <th class="num">Кислотность</th>
+              <th class="num">Плотность</th>
+              <th>Сорт</th>
+              <th class="no-print"></th>
+            </tr>
+          </thead>
+          <tbody>${trs}</tbody>
+        </table>
+      </div>
+      <div class="jcards">${cards}</div>`;
 
     tableWrap.querySelectorAll('[data-del]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -233,7 +269,6 @@
         renderAll();
       });
     });
-
     tableWrap.querySelectorAll('[data-edit]').forEach(btn => {
       btn.addEventListener('click', () => startEdit(Number(btn.dataset.edit)));
     });
@@ -246,9 +281,8 @@
     renderJournal(list);
   }
 
-  /* ---------- форма: добавить / сохранить ---------- */
-  function resetForm(keepDate) {
-    const d = keepDate ? document.getElementById('date').value : '';
+  function resetForm() {
+    const d = document.getElementById('date').value;
     form.reset();
     document.getElementById('date').value = d;
   }
@@ -305,7 +339,7 @@
       rows[editingIndex] = record;
       storage.saveRows(rows);
       stopEdit();
-      resetForm(true);
+      resetForm();
       renderAll();
       activateTab('journal');
       return;
@@ -313,17 +347,13 @@
 
     rows.push(record);
     storage.saveRows(rows);
-
-    const keepDate = val('date');
-    resetForm(true);
-    document.getElementById('date').value = keepDate;
-
+    resetForm();
     renderAll();
   });
 
   cancelEditBtn.addEventListener('click', () => {
     stopEdit();
-    resetForm(true);
+    resetForm();
     if (!document.getElementById('date').value) {
       const t = new Date();
       document.getElementById('date').value =
@@ -333,7 +363,6 @@
     }
   });
 
-  /* дата по умолчанию */
   if (!document.getElementById('date').value) {
     const t = new Date();
     document.getElementById('date').value =
@@ -344,7 +373,6 @@
 
   monthFilter.addEventListener('change', renderAll);
   diffModeEl.addEventListener('change', renderAll);
-
   document.getElementById('printBtn').addEventListener('click', () => window.print());
 
   document.getElementById('exportBtn').addEventListener('click', () => {
@@ -368,13 +396,29 @@
     e.target.value = '';
   });
 
+  /* кнопка «Наверх» */
+  window.addEventListener('scroll', () => {
+    toTop.classList.toggle('show', window.scrollY > 400);
+  });
+  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  /* переключатель темы (двойной клик по логотипу) */
+  const headMouse = document.querySelector('.head-mouse');
+  if (headMouse) {
+    headMouse.addEventListener('dblclick', () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem('milk-theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    });
+  }
+  if (localStorage.getItem('milk-theme') === 'light') {
+    document.body.classList.add('light');
+  }
+
   /* ---------- splash ---------- */
   (function splashInit() {
     const splash = document.getElementById('splash');
     if (!splash) return;
-
     setTimeout(() => splash.classList.add('expand'), 150);
-
     setTimeout(() => {
       splash.classList.add('hidden');
       setTimeout(() => splash.remove(), 450);
