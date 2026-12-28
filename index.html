@@ -113,7 +113,6 @@
       </div>
     </div>
 
-    <!-- Скрытый блок для печати: два графика + таблицы -->
     <div class="print-extra" id="printExtra"></div>
   </section>
 
@@ -142,7 +141,10 @@
       </div>
       <div id="tableWrap" class="table-wrap"></div>
       <div class="actions no-print">
-        <button class="btn-primary" id="printBtn">Печать</button>
+        <button class="btn-primary" id="printBtn">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v6H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Печать
+        </button>
         <button class="btn-secondary" id="exportBtn">Экспорт JSON</button>
         <label class="btn-secondary file-btn">
           Импорт JSON
@@ -153,7 +155,7 @@
   </section>
 </main>
 
-<!-- Модальное окно детализации -->
+<!-- Модалка: детализация -->
 <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-head">
@@ -161,6 +163,23 @@
       <button class="modal-close" id="modalClose" aria-label="Закрыть">✕</button>
     </div>
     <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Модалка: печать (ориентация) -->
+<div class="modal-backdrop" id="printModalBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>Печать</h3>
+      <button class="modal-close" id="printModalClose" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted" style="margin-top:0;">Выберите ориентацию листа:</p>
+      <div class="print-orient">
+        <button class="btn-secondary" id="printPortrait">Книжная</button>
+        <button class="btn-secondary" id="printLandscape">Альбомная</button>
+      </div>
+    </div>
   </div>
 </div>
 
