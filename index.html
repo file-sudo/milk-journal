@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#121214">
+<meta name="theme-color" content="#7c3aed">
 <title>Молоко — журнал</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%238b1a1a'/%3E%3Cpath d='M32 14 L22 8 L20 20 Z M32 14 L42 8 L44 20 Z' fill='%23e53935'/%3E%3Cpath d='M20 20 L32 14 L44 20 L46 34 L32 46 L18 34 Z' fill='%23e53935'/%3E%3Ccircle cx='26' cy='28' r='2.4' fill='%23121214'/%3E%3Ccircle cx='38' cy='28' r='2.4' fill='%23121214'/%3E%3Cpath d='M12 30 L22 29 M12 34 L22 33 M52 30 L42 29 M52 34 L42 33' stroke='%23ff5a5f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%234c1d95'/%3E%3Cpath d='M32 14 L22 8 L20 20 Z M32 14 L42 8 L44 20 Z' fill='%23a855f7'/%3E%3Cpath d='M20 20 L32 14 L44 20 L46 34 L32 46 L18 34 Z' fill='%23a855f7'/%3E%3Ccircle cx='26' cy='28' r='2.4' fill='%23120b1f'/%3E%3Ccircle cx='38' cy='28' r='2.4' fill='%23120b1f'/%3E%3Cpath d='M12 30 L22 29 M12 34 L22 33 M52 30 L42 29 M52 34 L42 33' stroke='%23d8b4fe' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -16,14 +16,14 @@
   <div class="splash-circle"></div>
   <div class="splash-mouse">
     <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
-      <circle cx="60" cy="60" r="52" fill="#8b1a1a"/>
-      <path d="M60 28 L40 14 L36 38 Z M60 28 L80 14 L84 38 Z" fill="#e53935"/>
-      <path d="M36 38 L60 28 L84 38 L88 62 L60 84 L32 62 Z" fill="#e53935"/>
-      <circle cx="48" cy="52" r="4" fill="#121214"/>
-      <circle cx="72" cy="52" r="4" fill="#121214"/>
+      <circle cx="60" cy="60" r="52" fill="#4c1d95"/>
+      <path d="M60 28 L40 14 L36 38 Z M60 28 L80 14 L84 38 Z" fill="#a855f7"/>
+      <path d="M36 38 L60 28 L84 38 L88 62 L60 84 L32 62 Z" fill="#a855f7"/>
+      <circle cx="48" cy="52" r="4" fill="#120b1f"/>
+      <circle cx="72" cy="52" r="4" fill="#120b1f"/>
       <path d="M18 54 L38 52 M18 62 L38 60 M102 54 L82 52 M102 62 L82 60"
-            stroke="#ff5a5f" stroke-width="3" stroke-linecap="round" fill="none"/>
-      <path d="M55 66 L60 70 L65 66" stroke="#ffb3b3" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            stroke="#d8b4fe" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M55 66 L60 70 L65 66" stroke="#f3e8ff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
     </svg>
   </div>
 </div>
@@ -32,8 +32,23 @@
   <!-- Вкладка 1: Ввод -->
   <section class="tab-panel active" id="tab-input">
     <div class="card">
-      <h1>Молоко</h1>
-      <p class="subtitle" id="formSubtitle">Новая запись</p>
+      <div class="head-with-logo">
+        <svg class="head-mouse" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="#4c1d95"/>
+          <path d="M60 28 L40 14 L36 38 Z M60 28 L80 14 L84 38 Z" fill="#a855f7"/>
+          <path d="M36 38 L60 28 L84 38 L88 62 L60 84 L32 62 Z" fill="#a855f7"/>
+          <circle cx="48" cy="52" r="4" fill="#120b1f"/>
+          <circle cx="72" cy="52" r="4" fill="#120b1f"/>
+          <path d="M18 54 L38 52 M18 62 L38 60 M102 54 L82 52 M102 62 L82 60"
+                stroke="#d8b4fe" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M55 66 L60 70 L65 66" stroke="#f3e8ff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        </svg>
+        <div>
+          <h1>Молоко</h1>
+          <p class="subtitle" id="formSubtitle">Новая запись</p>
+        </div>
+      </div>
+
       <form id="form" class="form">
         <div><label for="date">Дата</label><input type="date" id="date"></div>
         <div><label for="gross">Вал</label><input type="number" id="gross" step="0.01" min="0"></div>
@@ -102,7 +117,7 @@
           <option value="inmonth">Разница: внутри месяца</option>
         </select>
       </div>
-      <div id="tableWrap" class="table-scroll"></div>
+      <div id="tableWrap" class="table-wrap"></div>
       <div class="actions no-print">
         <button class="btn-primary" id="printBtn">Печать</button>
         <button class="btn-secondary" id="exportBtn">Экспорт JSON</button>
@@ -115,11 +130,25 @@
   </section>
 </main>
 
+<button class="to-top no-print" id="toTop" aria-label="Наверх">↑</button>
+
 <nav class="bottom-nav" id="bottomNav">
-  <button class="bottom-tab active" data-tab="input">Ввод</button>
-  <button class="bottom-tab" data-tab="overview">Обзор</button>
-  <button class="bottom-tab" data-tab="quality">Качество</button>
-  <button class="bottom-tab" data-tab="journal">Журнал</button>
+  <button class="bottom-tab active" data-tab="input">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Ввод</span>
+  </button>
+  <button class="bottom-tab" data-tab="overview">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-5 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Обзор</span>
+  </button>
+  <button class="bottom-tab" data-tab="quality">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Качество</span>
+  </button>
+  <button class="bottom-tab" data-tab="journal">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Журнал</span>
+  </button>
 </nav>
 
 <script src="js/storage.js"></script>
