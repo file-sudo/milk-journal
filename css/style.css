@@ -247,7 +247,7 @@ body.light .bottom-nav { background: rgba(255,255,255,.92); }
 
 .print-extra { display: none; }
 
-/* ---------- ПЕЧАТЬ: всё на 1 лист ---------- */
+/* ---------- ПЕЧАТЬ: 1 лист ---------- */
 @page { size: A4 portrait; margin: 8mm; }
 
 @media print {
@@ -257,31 +257,31 @@ body.light .bottom-nav { background: rgba(255,255,255,.92); }
 
   .no-print, .bottom-nav, .splash, .to-top, .modal-backdrop,
   .chart-switch, .card-head select, .card-head input, #form, .actions,
-  .mini-cards, .big-number, .quality-list, .jcards, .to-top { display: none !important; }
+  .mini-cards, .big-number, .quality-list, .jcards, .to-top,
+  #tab-overview > .card, #tab-quality, #tab-input, #tab-journal { display: none !important; }
 
   main { max-width: none; padding: 0; margin: 0; }
 
   .tab-panel { display: none !important; }
-  #tab-overview, #tab-journal { display: block !important; }
-
-  #tab-overview > .card { display: none !important; }
+  #tab-overview { display: block !important; }
   #tab-overview > .print-extra { display: block !important; }
 
-  .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 0 6px !important; }
-
-  #tab-journal .card { padding: 0 !important; }
-  #tab-journal .card-head { margin-bottom: 4px; }
-  #tab-journal .table-scroll { display: block !important; overflow: visible !important; }
-  #tab-journal table { min-width: 0 !important; width: 100% !important; font-size: 8.5px !important; }
-  #tab-journal th, #tab-journal td { padding: 3px 3px !important; }
-  #tab-journal .btn-edit, #tab-journal .btn-danger { display: none !important; }
+  .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
 
   .print-extra { display: block !important; font-size: 9.5px; }
-  .print-sheet {
+
+  .print-sheet { display: block; page-break-inside: avoid; }
+
+  .print-charts-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
-    page-break-inside: avoid;
+    margin-bottom: 6px;
+  }
+  .print-tables-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
   }
   .print-sheet .block {
     border: 1px solid #bbb;
@@ -289,33 +289,15 @@ body.light .bottom-nav { background: rgba(255,255,255,.92); }
     padding: 4px 6px;
     page-break-inside: avoid;
   }
-  .print-sheet .block.full { grid-column: 1 / -1; }
-  .print-sheet h4 { margin: 0 0 3px; font-size: 9px; font-weight: 800; }
+  .print-sheet .block h4 {
+    margin: 0 0 3px;
+    font-size: 9px;
+    font-weight: 800;
+  }
 
-  .print-sheet svg { width: 100% !important; height: auto !important; max-height: 150px; display: block; }
-
+  .print-sheet svg { width: 100% !important; height: auto !important; max-height: 140px; display: block; }
   .print-sheet table { min-width: 0 !important; width: 100% !important; font-size: 8px !important; }
   .print-sheet th, .print-sheet td { padding: 2px 3px !important; }
-
-  .print-sheet .quality-inline {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 8.5px;
-  }
-  .print-sheet .quality-inline .ring { width: 76px; height: 76px; flex: 0 0 76px; }
-  .print-sheet .quality-inline svg { max-height: 76px; }
-  .print-sheet .quality-inline .q-metrics { flex: 1; }
-  .print-sheet .quality-inline .q-metrics div { display: flex; justify-content: space-between; border-bottom: 1px dotted #ccc; padding: 1px 0; }
-
-  .print-sheet .journal-table { grid-column: 1 / -1; }
-  .print-sheet .journal-table table { font-size: 7.6px !important; }
-  .print-sheet .journal-table th, .print-sheet .journal-table td { padding: 1.5px 2px !important; }
-
-  .print-title { display: none !important; }
-  .badge { border: 1px solid #999; background: transparent !important; color: #000 !important; }
-
-  .page-break { display: none; }
 }
 
 /* ---------- Адаптив ---------- */
