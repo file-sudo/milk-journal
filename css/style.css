@@ -295,3 +295,15 @@ tr:hover td { background: rgba(255,255,255,.03); }
   .mini-cards { grid-template-columns: repeat(4, 1fr); }
   .bottom-nav { display: flex; }
 }
+
+.btn-edit {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-right: 4px;
+}
+.btn-edit:hover { border-color: var(--accent); color: var(--accent); }
