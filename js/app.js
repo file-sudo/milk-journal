@@ -294,7 +294,7 @@
     });
   }
 
-  /* Печать: 3 графика + 3 таблицы на 1 лист */
+  /* Печать: 3 графика + 3 таблицы (div) на 1 лист */
   function renderPrintExtra() {
     if (!printExtra) return;
 
@@ -325,25 +325,17 @@
       const rowsHtml = sorted.map(r => {
         const v = Number(r[key]) || 0;
         total += v;
-        return `<tr><td>${r.date || '—'}</td><td style="text-align:right">${fmt(v)}</td></tr>`;
+        return `<div class="pt-row"><span>${r.date || '—'}</span><span>${fmt(v)}</span></div>`;
       }).join('');
 
-      const bodyHtml = rowsHtml
-        ? rowsHtml
-        : `<tr><td colspan="2" style="text-align:center;color:#888">Нет данных</td></tr>`;
+      const bodyHtml = rowsHtml || `<div class="pt-empty">Нет данных</div>`;
 
       return `
         <div class="block">
           <h4>${title}</h4>
-          <table>
-            <thead>
-              <tr><th>Дата</th><th style="text-align:right">Знач.</th></tr>
-            </thead>
-            <tbody>
-              ${bodyHtml}
-              <tr><td><b>Итого</b></td><td style="text-align:right"><b>${fmt(total)}</b></td></tr>
-            </tbody>
-          </table>
+          <div class="pt-head"><span>Дата</span><span>Знач.</span></div>
+          ${bodyHtml}
+          <div class="pt-row pt-total"><span>Итого</span><span>${fmt(total)}</span></div>
         </div>`;
     }
 
@@ -371,7 +363,6 @@
       </div>`;
   }
 
-  /* Модалка детализации */
   function openDetail(metricKey, title) {
     const list = monthRows()
       .slice()
