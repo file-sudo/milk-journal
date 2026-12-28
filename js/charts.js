@@ -8,12 +8,15 @@
     return node;
   }
 
-  function drawLineChart(container, points) {
+  function drawLineChart(container, points, opts = {}) {
     container.innerHTML = '';
     if (!points || !points.length) {
       container.innerHTML = '<div class="empty">Нет данных для графика</div>';
       return;
     }
+
+    const color = opts.color || '#a855f7';
+    const gradId = 'fillGrad' + Math.random().toString(36).slice(2, 7);
 
     const W = 640, H = 230;
     const padL = 46, padR = 16, padT = 18, padB = 34;
@@ -33,18 +36,16 @@
       viewBox: `0 0 ${W} ${H}`,
       preserveAspectRatio: 'xMidYMid meet',
       role: 'img',
-      'aria-label': 'График реализации по дням'
+      'aria-label': opts.ariaLabel || 'График'
     });
 
-    // defs: градиент заливки
     const defs = el('defs', {});
-    const grad = el('linearGradient', { id: 'fillGrad', x1: '0', y1: '0', x2: '0', y2: '1' });
-    grad.appendChild(el('stop', { offset: '0%', 'stop-color': '#a855f7', 'stop-opacity': '0.45' }));
-    grad.appendChild(el('stop', { offset: '100%', 'stop-color': '#8b5cf6', 'stop-opacity': '0' }));
+    const grad = el('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '0', y2: '1' });
+    grad.appendChild(el('stop', { offset: '0%', 'stop-color': color, 'stop-opacity': '0.45' }));
+    grad.appendChild(el('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': '0' }));
     defs.appendChild(grad);
     svg.appendChild(defs);
 
-    // сетка
     const gridCount = 4;
     for (let g = 0; g <= gridCount; g++) {
       const gy = padT + (innerH / gridCount) * g;
@@ -61,7 +62,6 @@
       svg.appendChild(txt);
     }
 
-    // плавная линия (Catmull-Rom → Bezier)
     function smoothPath(pts) {
       if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y} L ${pts[0].x} ${pts[0].y}`;
       let d = `M ${pts[0].x} ${pts[0].y}`;
@@ -81,26 +81,20 @@
 
     const pts = points.map((p, i) => ({ x: x(i), y: y(values[i]) }));
     const lineD = smoothPath(pts);
-
-    // заливка под линией
     const areaD = `${lineD} L ${pts[pts.length - 1].x} ${padT + innerH} L ${pts[0].x} ${padT + innerH} Z`;
-    svg.appendChild(el('path', { d: areaD, fill: 'url(#fillGrad)' }));
-
-    // линия
+    svg.appendChild(el('path', { d: areaD, fill: `url(#${gradId})` }));
     svg.appendChild(el('path', {
-      d: lineD, fill: 'none', stroke: '#a855f7',
+      d: lineD, fill: 'none', stroke: color,
       'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'
     }));
 
-    // точки
-    pts.forEach((p, i) => {
+    pts.forEach((p) => {
       svg.appendChild(el('circle', {
         cx: p.x, cy: p.y, r: 3.6,
-        fill: '#0f0a1a', stroke: '#c4b5fd', 'stroke-width': 2
+        fill: '#0f0a1a', stroke: color, 'stroke-width': 2
       }));
     });
 
-    // подписи X
     const labelEvery = Math.ceil(points.length / 8);
     points.forEach((p, i) => {
       if (i % labelEvery !== 0 && i !== points.length - 1) return;
@@ -123,10 +117,7 @@
     const circumference = 2 * Math.PI * r;
 
     const svg = el('svg', { viewBox: `0 0 ${size} ${size}`, role: 'img', 'aria-label': 'Распределение по сортам' });
-
-    svg.appendChild(el('circle', {
-      cx, cy, r, fill: 'none', stroke: '#241a3d', 'stroke-width': 11
-    }));
+    svg.appendChild(el('circle', { cx, cy, r, fill: 'none', stroke: '#241a3d', 'stroke-width': 11 }));
 
     if (!total) {
       const txt = el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', fill: '#a79bc4', 'font-size': 10 });
@@ -151,7 +142,6 @@
       offset += len;
     });
 
-    // центр: доля «Экстра»
     const extra = segments.find(s => s.label === 'Экстра');
     const extraPct = extra ? Math.round((extra.value / total) * 100) : 0;
     const big = el('text', {
