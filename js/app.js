@@ -294,20 +294,21 @@
     });
   }
 
-  /* Печать: два графика + три таблицы */
+  /* Печать: 2 графика + 3 таблицы + качество + журнал на 1 лист */
   function renderPrintExtra(monthList) {
     if (!printExtra) return;
 
-    const chartPointsReal = monthList.map(r => ({ label: r.date, value: Number(r.real) || 0 }));
-    const chartPointsGross = monthList.map(r => ({ label: r.date, value: Number(r.gross) || 0 }));
+    const sorted = monthList.slice().sort((a, b) => a.date.localeCompare(b.date));
 
-    const tmpReal = document.createElement('div');
-    const tmpGross = document.createElement('div');
-    charts.drawLineChart(tmpReal, chartPointsReal, { color: '#a855f7', scaleLabel: 'Реализация, кг', ariaLabel: 'График реализации' });
-    charts.drawLineChart(tmpGross, chartPointsGross, { color: '#8b5cf6', scaleLabel: 'Вал, кг', ariaLabel: 'График вала' });
+    const pointsReal = sorted.map(r => ({ label: r.date, value: Number(r.real) || 0 }));
+    const pointsGross = sorted.map(r => ({ label: r.date, value: Number(r.gross) || 0 }));
+
+    const chartReal = document.createElement('div');
+    const chartGross = document.createElement('div');
+    charts.drawLineChart(chartReal, pointsReal, { color: '#a855f7', scaleLabel: 'Реализация', ariaLabel: 'Реализация' });
+    charts.drawLineChart(chartGross, pointsGross, { color: '#8b5cf6', scaleLabel: 'Вал', ariaLabel: 'Вал' });
 
     function tableFor(key, title) {
-      const sorted = monthList.slice().sort((a, b) => a.date.localeCompare(b.date));
       let total = 0;
       const trs = sorted.map(r => {
         const v = Number(r[key]) || 0;
@@ -315,33 +316,94 @@
         return `<tr><td>${r.date || '—'}</td><td style="text-align:right">${fmt(v)}</td></tr>`;
       }).join('');
       return `
-        <div class="print-table">
+        <div class="block">
           <h4>${title}</h4>
           <table>
-            <thead><tr><th>Дата</th><th style="text-align:right">Значение</th></tr></thead>
+            <thead><tr><th>Дата</th><th style="text-align:right">Знач.</th></tr></thead>
             <tbody>${trs}
-              <tr><td><b>Итого</b></td><td style="text-align:right" class="detail-total">${fmt(total)}</td></tr>
+              <tr><td><b>Итого</b></td><td style="text-align:right"><b>${fmt(total)}</b></td></tr>
             </tbody>
           </table>
         </div>`;
     }
 
+    const counts = {};
+    GRADES.forEach(g => counts[g.label] = 0);
+    sorted.forEach(r => { if (counts[r.grade] !== undefined) counts[r.grade] += 1; });
+    const segments = GRADES.map(g => ({ label: g.label, value: counts[g.label], color: g.color }));
+
+    const tmpRing = document.createElement('div');
+    charts.drawRing(tmpRing, segments);
+
+    const totalCount = sorted.length || 1;
+    const gradeText = GRADES.map(g => {
+      const pct = Math.round((counts[g.label] / totalCount) * 100);
+      return `<div><span>${g.label}</span><b>${pct}%</b></div>`;
+    }).join('');
+
+    const metrics = [
+      { key: 'fat', label: 'Жир' },
+      { key: 'protein', label: 'Белок' },
+      { key: 'somatic', label: 'Соматика' },
+      { key: 'acidity', label: 'Кислотность' },
+      { key: 'density', label: 'Плотность' }
+    ];
+    const metricsHtml = metrics.map(m => {
+      const avg = averageBy(sorted, m.key);
+      return `<div><span>${m.label}</span><b>${avg === null ? '—' : fmt(avg)}</b></div>`;
+    }).join('');
+
+    const journalRows = sorted.map(r => `
+      <tr>
+        <td>${r.date || '—'}</td>
+        <td style="text-align:right">${fmt(r.gross)}</td>
+        <td style="text-align:right">${fmt(r.feed)}</td>
+        <td style="text-align:right">${fmt(r.real)}</td>
+        <td style="text-align:right">${fmt(r.fat)}</td>
+        <td style="text-align:right">${fmt(r.protein)}</td>
+        <td style="text-align:right">${fmt(r.somatic, 0)}</td>
+        <td style="text-align:right">${fmt(r.acidity)}</td>
+        <td style="text-align:right">${fmt(r.density, 0)}</td>
+        <td>${r.grade || ''}</td>
+      </tr>`).join('');
+
     printExtra.innerHTML = `
-      <div class="print-title">Отчёт за период</div>
-      <div class="print-charts">
-        <div class="print-chart">
+      <div class="print-sheet">
+        <div class="block">
           <h4>Реализация</h4>
-          ${tmpReal.innerHTML}
+          ${chartReal.innerHTML}
         </div>
-        <div class="print-chart">
+        <div class="block">
           <h4>Вал</h4>
-          ${tmpGross.innerHTML}
+          ${chartGross.innerHTML}
         </div>
-      </div>
-      <div class="print-tables">
         ${tableFor('gross', 'Вал по дням')}
         ${tableFor('real', 'Реализация по дням')}
         ${tableFor('feed', 'Выпойка по дням')}
+        <div class="block">
+          <h4>Качество</h4>
+          <div class="quality-inline">
+            <div class="ring">${tmpRing.innerHTML}</div>
+            <div class="q-metrics">
+              ${gradeText}
+              ${metricsHtml}
+            </div>
+          </div>
+        </div>
+        <div class="block journal-table">
+          <h4>Журнал</h4>
+          <table>
+            <thead>
+              <tr>
+                <th>Дата</th><th style="text-align:right">Вал</th><th style="text-align:right">Выпойка</th>
+                <th style="text-align:right">Реализация</th><th style="text-align:right">Жир</th>
+                <th style="text-align:right">Белок</th><th style="text-align:right">Соматика</th>
+                <th style="text-align:right">Кислотн.</th><th style="text-align:right">Плотн.</th><th>Сорт</th>
+              </tr>
+            </thead>
+            <tbody>${journalRows}</tbody>
+          </table>
+        </div>
       </div>`;
   }
 
@@ -384,7 +446,6 @@
   modalClose.addEventListener('click', closeModal);
   modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
 
-  /* Модалка печати */
   function openPrintModal() { printModalBackdrop.classList.add('open'); }
   function closePrintModal() { printModalBackdrop.classList.remove('open'); }
   printModalClose.addEventListener('click', closePrintModal);
@@ -398,7 +459,7 @@
       styleEl.id = styleId;
       document.head.appendChild(styleEl);
     }
-    styleEl.textContent = `@page { size: A4 ${orient}; margin: 12mm; }`;
+    styleEl.textContent = `@page { size: A4 ${orient}; margin: 8mm; }`;
   }
 
   printPortrait.addEventListener('click', () => {
@@ -418,172 +479,4 @@
 
   cardGross.addEventListener('click', () => openDetail('gross', 'Вал по дням'));
   cardFeed.addEventListener('click', () => openDetail('feed', 'Выпойка по дням'));
-  cardReal.addEventListener('click', () => openDetail('real', 'Реализация по дням'));
-
-  chartSwitch.addEventListener('click', (e) => {
-    const btn = e.target.closest('.chip');
-    if (!btn) return;
-    chartMetric = btn.dataset.metric;
-    chartSwitch.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
-    renderAll();
-  });
-
-  function renderAll() {
-    const list = filteredRows();
-    renderOverview(list);
-    renderQuality(list);
-    renderJournal(list);
-  }
-
-  function resetForm() {
-    const d = document.getElementById('date').value;
-    form.reset();
-    document.getElementById('date').value = d;
-  }
-
-  function fillForm(r) {
-    document.getElementById('date').value = r.date || '';
-    document.getElementById('gross').value = r.gross ?? '';
-    document.getElementById('feed').value = r.feed ?? '';
-    document.getElementById('real').value = r.real ?? '';
-    document.getElementById('fat').value = r.fat ?? '';
-    document.getElementById('protein').value = r.protein ?? '';
-    document.getElementById('somatic').value = r.somatic ?? '';
-    document.getElementById('acidity').value = r.acidity ?? '';
-    document.getElementById('density').value = r.density ?? '';
-    document.getElementById('grade').value = r.grade || 'Экстра';
-  }
-
-  function startEdit(idx) {
-    editingIndex = idx;
-    fillForm(rows[idx]);
-    formSubtitle.textContent = 'Редактирование записи';
-    submitBtn.textContent = 'Сохранить';
-    cancelEditBtn.style.display = 'inline-block';
-    activateTab('input');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function stopEdit() {
-    editingIndex = null;
-    formSubtitle.textContent = 'Новая запись';
-    submitBtn.textContent = 'Добавить';
-    cancelEditBtn.style.display = 'none';
-  }
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const val = (id) => document.getElementById(id).value;
-    const numOrNull = (id) => val(id) === '' ? null : parseFloat(val(id));
-
-    const record = {
-      date: val('date'),
-      gross: parseFloat(val('gross')) || 0,
-      feed: parseFloat(val('feed')) || 0,
-      real: parseFloat(val('real')) || 0,
-      fat: numOrNull('fat'),
-      protein: numOrNull('protein'),
-      somatic: numOrNull('somatic'),
-      acidity: numOrNull('acidity'),
-      density: numOrNull('density'),
-      grade: val('grade')
-    };
-
-    if (editingIndex !== null) {
-      rows[editingIndex] = record;
-      storage.saveRows(rows);
-      stopEdit();
-      resetForm();
-      renderAll();
-      activateTab('journal');
-      return;
-    }
-
-    rows.push(record);
-    storage.saveRows(rows);
-    resetForm();
-    renderAll();
-  });
-
-  cancelEditBtn.addEventListener('click', () => {
-    stopEdit();
-    resetForm();
-    if (!document.getElementById('date').value) {
-      const t = new Date();
-      document.getElementById('date').value =
-        t.getFullYear() + '-' +
-        String(t.getMonth() + 1).padStart(2, '0') + '-' +
-        String(t.getDate()).padStart(2, '0');
-    }
-  });
-
-  if (!document.getElementById('date').value) {
-    const t = new Date();
-    document.getElementById('date').value =
-      t.getFullYear() + '-' +
-      String(t.getMonth() + 1).padStart(2, '0') + '-' +
-      String(t.getDate()).padStart(2, '0');
-  }
-
-  monthFilter.addEventListener('change', renderAll);
-  diffModeEl.addEventListener('change', renderAll);
-
-  document.getElementById('printBtn').addEventListener('click', openPrintModal);
-
-  document.getElementById('exportBtn').addEventListener('click', () => {
-    storage.exportJSON(rows);
-  });
-
-  document.getElementById('importInput').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    storage.importJSON(file, (err, data) => {
-      if (err) {
-        alert('Не удалось прочитать файл: ' + err.message);
-        return;
-      }
-      if (confirm('Заменить текущие данные импортированными?')) {
-        rows = data;
-        storage.saveRows(rows);
-        renderAll();
-      }
-    });
-    e.target.value = '';
-  });
-
-  window.addEventListener('scroll', () => {
-    toTop.classList.toggle('show', window.scrollY > 400);
-  });
-  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-
-  const headMouse = document.querySelector('.head-mouse');
-  if (headMouse) {
-    headMouse.addEventListener('dblclick', () => {
-      document.body.classList.toggle('light');
-      localStorage.setItem('milk-theme', document.body.classList.contains('light') ? 'light' : 'dark');
-    });
-  }
-  if (localStorage.getItem('milk-theme') === 'light') {
-    document.body.classList.add('light');
-  }
-
-  (function splashInit() {
-    const splash = document.getElementById('splash');
-    if (!splash) return;
-    setTimeout(() => splash.classList.add('expand'), 150);
-    setTimeout(() => {
-      splash.classList.add('hidden');
-      setTimeout(() => splash.remove(), 450);
-    }, 2200);
-  })();
-
-  renderAll();
-})();
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((err) => {
-      console.warn('SW не зарегистрирован:', err);
-    });
-  });
-}
+  cardReal.addEventListener('
