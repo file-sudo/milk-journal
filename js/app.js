@@ -25,7 +25,6 @@
     { label: 'Первый', color: '#ffc400' }
   ];
 
-  /* ---------- утилиты ---------- */
   function fmt(n, digits = 2) {
     if (n === '' || n === null || n === undefined || isNaN(n)) return '—';
     return Number(n).toLocaleString('ru-RU', {
@@ -56,7 +55,6 @@
     return vals.reduce((a, b) => a + b, 0) / vals.length;
   }
 
-  /* ---------- вкладки ---------- */
   function activateTab(name) {
     document.querySelectorAll('.tab-panel').forEach(p => {
       p.classList.toggle('active', p.id === 'tab-' + name);
@@ -70,7 +68,6 @@
     btn.addEventListener('click', () => activateTab(btn.dataset.tab));
   });
 
-  /* ---------- разница реализации ---------- */
   function diffForRow(row, list) {
     const mode = diffModeEl.value;
     const realOf = (r) => Number(r.real) || 0;
@@ -104,13 +101,11 @@
     return null;
   }
 
-  /* ---------- фильтр по месяцу ---------- */
   function filteredRows() {
     if (!monthFilter.value) return rows;
     return rows.filter(r => r.date && r.date.startsWith(monthFilter.value));
   }
 
-  /* ---------- обзор ---------- */
   function renderOverview(list) {
     const totalReal = sumBy(list, 'real');
     overviewTotal.textContent = fmt(totalReal);
@@ -119,7 +114,6 @@
     sumFeed.textContent = fmt(sumBy(list, 'feed'));
     sumReal.textContent = fmt(totalReal);
 
-    // разница за период: сравниваем с прошлым месяцем (если выбран месяц)
     if (monthFilter.value) {
       const [y, m] = monthFilter.value.split('-').map(Number);
       const prevMonth = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}`;
@@ -137,9 +131,7 @@
     charts.drawLineChart(lineChart, points);
   }
 
-  /* ---------- качество ---------- */
   function renderQuality(list) {
-    // доли по сортам
     const counts = {};
     GRADES.forEach(g => counts[g.label] = 0);
     list.forEach(r => {
@@ -160,7 +152,6 @@
       return `<div><span class="dot" style="background:${g.color}"></span>${g.label}: <b>${pct}%</b></div>`;
     }).join('');
 
-    // средние показатели
     const metrics = [
       { key: 'fat', label: 'Жир', max: 5 },
       { key: 'protein', label: 'Белок', max: 4 },
@@ -181,7 +172,6 @@
     }).join('');
   }
 
-  /* ---------- журнал ---------- */
   function renderJournal(list) {
     if (!list.length) {
       tableWrap.innerHTML = '<div class="empty">Нет данных за выбранный период.</div>';
@@ -238,7 +228,6 @@
     });
   }
 
-  /* ---------- общий рендер ---------- */
   function renderAll() {
     const list = filteredRows();
     renderOverview(list);
@@ -246,7 +235,6 @@
     renderJournal(list);
   }
 
-  /* ---------- форма ---------- */
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const val = (id) => document.getElementById(id).value;
@@ -267,7 +255,6 @@
 
     storage.saveRows(rows);
 
-    // дата остаётся, остальное сбрасываем
     const keepDate = val('date');
     form.reset();
     document.getElementById('date').value = keepDate;
@@ -275,7 +262,6 @@
     renderAll();
   });
 
-  // сегодняшняя дата по умолчанию
   if (!document.getElementById('date').value) {
     const t = new Date();
     document.getElementById('date').value =
@@ -284,14 +270,11 @@
       String(t.getDate()).padStart(2, '0');
   }
 
-  /* ---------- фильтр и режим разницы ---------- */
   monthFilter.addEventListener('change', renderAll);
   diffModeEl.addEventListener('change', renderAll);
 
-  /* ---------- печать ---------- */
   document.getElementById('printBtn').addEventListener('click', () => window.print());
 
-  /* ---------- экспорт / импорт ---------- */
   document.getElementById('exportBtn').addEventListener('click', () => {
     storage.exportJSON(rows);
   });
@@ -313,6 +296,18 @@
     e.target.value = '';
   });
 
-  /* ---------- старт ---------- */
+  /* ---------- splash ---------- */
+  (function splashInit() {
+    const splash = document.getElementById('splash');
+    if (!splash) return;
+
+    setTimeout(() => splash.classList.add('expand'), 150);
+
+    setTimeout(() => {
+      splash.classList.add('hidden');
+      setTimeout(() => splash.remove(), 450);
+    }, 2200);
+  })();
+
   renderAll();
 })();
