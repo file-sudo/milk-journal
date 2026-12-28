@@ -298,7 +298,10 @@
   function renderPrintExtra(monthList) {
     if (!printExtra) return;
 
-    const sorted = monthList.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const sorted = (monthList || [])
+      .filter(r => r && r.date)
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date));
 
     const pointsReal = sorted.map(r => ({ label: r.date, value: Number(r.real) || 0 }));
     const pointsGross = sorted.map(r => ({ label: r.date, value: Number(r.gross) || 0 }));
@@ -317,17 +320,24 @@
 
     function tableFor(key, title) {
       let total = 0;
-      const trs = sorted.map(r => {
+      const rowsHtml = sorted.map(r => {
         const v = Number(r[key]) || 0;
         total += v;
-        return `<tr><td>${r.date || '—'}</td><td style="text-align:right">${fmt(v)}</td></tr>`;
+        const dateStr = r.date || '—';
+        return `<tr><td>${dateStr}</td><td style="text-align:right">${fmt(v)}</td></tr>`;
       }).join('');
+
+      const bodyHtml = rowsHtml || `<tr><td colspan="2" style="text-align:center;color:#888">Нет данных</td></tr>`;
+
       return `
         <div class="block">
           <h4>${title}</h4>
           <table>
-            <thead><tr><th>Дата</th><th style="text-align:right">Знач.</th></tr></thead>
-            <tbody>${trs}
+            <thead>
+              <tr><th>Дата</th><th style="text-align:right">Знач.</th></tr>
+            </thead>
+            <tbody>
+              ${bodyHtml}
               <tr><td><b>Итого</b></td><td style="text-align:right"><b>${fmt(total)}</b></td></tr>
             </tbody>
           </table>
