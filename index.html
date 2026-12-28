@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Молоко — журнал</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Вкладки -->
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="input">Ввод</button>
+  <button class="tab" data-tab="overview">Обзор</button>
+  <button class="tab" data-tab="quality">Качество</button>
+  <button class="tab" data-tab="journal">Журнал</button>
+</nav>
+
+<main>
+  <!-- Вкладка 1: Ввод -->
+  <section class="tab-panel active" id="tab-input">
+    <div class="card">
+      <h1>Молоко</h1>
+      <p class="subtitle">Новая запись</p>
+      <form id="form" class="form">
+        <div><label for="date">Дата</label><input type="date" id="date" required></div>
+        <div><label for="gross">Вал</label><input type="number" id="gross" step="0.01" min="0" required></div>
+        <div><label for="feed">На выпойку</label><input type="number" id="feed" step="0.01" min="0" required></div>
+        <div><label for="real">Реализация</label><input type="number" id="real" step="0.01" min="0" required></div>
+        <div><label for="fat">Жир</label><input type="number" id="fat" step="0.01" min="0"></div>
+        <div><label for="protein">Белок</label><input type="number" id="protein" step="0.01" min="0"></div>
+        <div><label for="somatic">Соматика</label><input type="number" id="somatic" step="1" min="0"></div>
+        <div><label for="acidity">Кислотность</label><input type="number" id="acidity" step="0.01" min="0"></div>
+        <div><label for="density">Плотность</label><input type="number" id="density" step="1" min="0"></div>
+        <div>
+          <label for="grade">Сорт</label>
+          <select id="grade">
+            <option value="Экстра">Экстра</option>
+            <option value="Высший">Высший</option>
+            <option value="Первый">Первый</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Добавить</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Вкладка 2: Обзор -->
+  <section class="tab-panel" id="tab-overview">
+    <div class="card">
+      <div class="card-head">
+        <h2>Обзор</h2>
+        <input type="month" id="monthFilter" class="month-input">
+      </div>
+      <div class="big-number" id="overviewTotal">—</div>
+      <div class="muted">реализация за период</div>
+      <div class="chart-wrap" id="lineChart"></div>
+      <div class="mini-cards">
+        <div class="mini-card"><span class="mini-label">Вал</span><span class="mini-value" id="sumGross">—</span></div>
+        <div class="mini-card"><span class="mini-label">Выпойка</span><span class="mini-value" id="sumFeed">—</span></div>
+        <div class="mini-card"><span class="mini-label">Реализация</span><span class="mini-value" id="sumReal">—</span></div>
+        <div class="mini-card"><span class="mini-label">Разница</span><span class="mini-value" id="sumDiff">—</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Вкладка 3: Качество -->
+  <section class="tab-panel" id="tab-quality">
+    <div class="card">
+      <h2>Качество</h2>
+      <div class="quality-top">
+        <div class="ring" id="ringChart"></div>
+        <div class="quality-legend" id="gradeLegend"></div>
+      </div>
+      <div class="quality-list" id="qualityList"></div>
+    </div>
+  </section>
+
+  <!-- Вкладка 4: Журнал -->
+  <section class="tab-panel" id="tab-journal">
+    <div class="card">
+      <div class="card-head">
+        <h2>Журнал</h2>
+        <select id="diffMode" class="select-small">
+          <option value="day">Разница: за день</option>
+          <option value="month">Разница: к прошлому месяцу</option>
+          <option value="inmonth">Разница: внутри месяца</option>
+        </select>
+      </div>
+      <div id="tableWrap" class="table-scroll"></div>
+      <div class="actions no-print">
+        <button class="btn-primary" id="printBtn">Печать</button>
+        <button class="btn-secondary" id="exportBtn">Экспорт JSON</button>
+        <label class="btn-secondary file-btn">
+          Импорт JSON
+          <input type="file" id="importInput" accept="application/json" hidden>
+        </label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Нижняя навигация (мобильная) -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="bottom-tab active" data-tab="input">Ввод</button>
+  <button class="bottom-tab" data-tab="overview">Обзор</button>
+  <button class="bottom-tab" data-tab="quality">Качество</button>
+  <button class="bottom-tab" data-tab="journal">Журнал</button>
+</nav>
+
+<script src="js/storage.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
