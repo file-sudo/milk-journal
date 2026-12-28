@@ -1,4 +1,4 @@
-const CACHE_NAME = 'milk-journal-v2';
+const CACHE_NAME = 'milk-journal-v3';
 const ASSETS = [
   './',
   './index.html',
