@@ -479,4 +479,172 @@
 
   cardGross.addEventListener('click', () => openDetail('gross', 'Вал по дням'));
   cardFeed.addEventListener('click', () => openDetail('feed', 'Выпойка по дням'));
-  cardReal.addEventListener('
+  cardReal.addEventListener('click', () => openDetail('real', 'Реализация по дням'));
+
+  chartSwitch.addEventListener('click', (e) => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    chartMetric = btn.dataset.metric;
+    chartSwitch.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+    renderAll();
+  });
+
+  function renderAll() {
+    const list = filteredRows();
+    renderOverview(list);
+    renderQuality(list);
+    renderJournal(list);
+  }
+
+  function resetForm() {
+    const d = document.getElementById('date').value;
+    form.reset();
+    document.getElementById('date').value = d;
+  }
+
+  function fillForm(r) {
+    document.getElementById('date').value = r.date || '';
+    document.getElementById('gross').value = r.gross ?? '';
+    document.getElementById('feed').value = r.feed ?? '';
+    document.getElementById('real').value = r.real ?? '';
+    document.getElementById('fat').value = r.fat ?? '';
+    document.getElementById('protein').value = r.protein ?? '';
+    document.getElementById('somatic').value = r.somatic ?? '';
+    document.getElementById('acidity').value = r.acidity ?? '';
+    document.getElementById('density').value = r.density ?? '';
+    document.getElementById('grade').value = r.grade || 'Экстра';
+  }
+
+  function startEdit(idx) {
+    editingIndex = idx;
+    fillForm(rows[idx]);
+    formSubtitle.textContent = 'Редактирование записи';
+    submitBtn.textContent = 'Сохранить';
+    cancelEditBtn.style.display = 'inline-block';
+    activateTab('input');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function stopEdit() {
+    editingIndex = null;
+    formSubtitle.textContent = 'Новая запись';
+    submitBtn.textContent = 'Добавить';
+    cancelEditBtn.style.display = 'none';
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = (id) => document.getElementById(id).value;
+    const numOrNull = (id) => val(id) === '' ? null : parseFloat(val(id));
+
+    const record = {
+      date: val('date'),
+      gross: parseFloat(val('gross')) || 0,
+      feed: parseFloat(val('feed')) || 0,
+      real: parseFloat(val('real')) || 0,
+      fat: numOrNull('fat'),
+      protein: numOrNull('protein'),
+      somatic: numOrNull('somatic'),
+      acidity: numOrNull('acidity'),
+      density: numOrNull('density'),
+      grade: val('grade')
+    };
+
+    if (editingIndex !== null) {
+      rows[editingIndex] = record;
+      storage.saveRows(rows);
+      stopEdit();
+      resetForm();
+      renderAll();
+      activateTab('journal');
+      return;
+    }
+
+    rows.push(record);
+    storage.saveRows(rows);
+    resetForm();
+    renderAll();
+  });
+
+  cancelEditBtn.addEventListener('click', () => {
+    stopEdit();
+    resetForm();
+    if (!document.getElementById('date').value) {
+      const t = new Date();
+      document.getElementById('date').value =
+        t.getFullYear() + '-' +
+        String(t.getMonth() + 1).padStart(2, '0') + '-' +
+        String(t.getDate()).padStart(2, '0');
+    }
+  });
+
+  if (!document.getElementById('date').value) {
+    const t = new Date();
+    document.getElementById('date').value =
+      t.getFullYear() + '-' +
+      String(t.getMonth() + 1).padStart(2, '0') + '-' +
+      String(t.getDate()).padStart(2, '0');
+  }
+
+  monthFilter.addEventListener('change', renderAll);
+  diffModeEl.addEventListener('change', renderAll);
+
+  document.getElementById('printBtn').addEventListener('click', openPrintModal);
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    storage.exportJSON(rows);
+  });
+
+  document.getElementById('importInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    storage.importJSON(file, (err, data) => {
+      if (err) {
+        alert('Не удалось прочитать файл: ' + err.message);
+        return;
+      }
+      if (confirm('Заменить текущие данные импортированными?')) {
+        rows = data;
+        storage.saveRows(rows);
+        renderAll();
+      }
+    });
+    e.target.value = '';
+  });
+
+  window.addEventListener('scroll', () => {
+    toTop.classList.toggle('show', window.scrollY > 400);
+  });
+  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  const headMouse = document.querySelector('.head-mouse');
+  if (headMouse) {
+    headMouse.addEventListener('dblclick', () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem('milk-theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    });
+  }
+  if (localStorage.getItem('milk-theme') === 'light') {
+    document.body.classList.add('light');
+  }
+
+  (function splashInit() {
+    const splash = document.getElementById('splash');
+    if (!splash) return;
+    setTimeout(() => splash.classList.add('expand'), 150);
+    setTimeout(() => {
+      splash.classList.add('hidden');
+      setTimeout(() => splash.remove(), 450);
+    }, 2200);
+  })();
+
+  renderAll();
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('SW не зарегистрирован:', err);
+    });
+  });
+}
