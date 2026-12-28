@@ -15,14 +15,25 @@
   const sumGross = document.getElementById('sumGross');
   const sumFeed = document.getElementById('sumFeed');
   const sumReal = document.getElementById('sumReal');
-  const sumDiff = document.getElementById('sumDiff');
   const formSubtitle = document.getElementById('formSubtitle');
   const submitBtn = document.getElementById('submitBtn');
   const cancelEditBtn = document.getElementById('cancelEditBtn');
   const toTop = document.getElementById('toTop');
+  const printExtra = document.getElementById('printExtra');
+
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody = document.getElementById('modalBody');
+  const modalClose = document.getElementById('modalClose');
+
+  const chartSwitch = document.getElementById('chartSwitch');
+  const cardGross = document.getElementById('cardGross');
+  const cardFeed = document.getElementById('cardFeed');
+  const cardReal = document.getElementById('cardReal');
 
   let rows = storage.loadRows();
   let editingIndex = null;
+  let chartMetric = 'real'; // 'real' | 'gross'
 
   const GRADES = [
     { label: 'Экстра', color: '#34d399' },
@@ -113,6 +124,11 @@
     return rows.filter(r => r.date && r.date.startsWith(monthFilter.value));
   }
 
+  function monthRows() {
+    if (!monthFilter.value) return rows;
+    return rows.filter(r => r.date && r.date.startsWith(monthFilter.value));
+  }
+
   function renderOverview(list) {
     const totalReal = sumBy(list, 'real');
     overviewTotal.textContent = fmt(totalReal);
@@ -121,22 +137,23 @@
     sumFeed.textContent = fmt(sumBy(list, 'feed'));
     sumReal.textContent = fmt(totalReal);
 
-    if (monthFilter.value) {
-      const [y, m] = monthFilter.value.split('-').map(Number);
-      const prevMonth = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}`;
-      const prevSum = sumBy(rows.filter(r => r.date && r.date.startsWith(prevMonth)), 'real');
-      sumDiff.innerHTML = fmtDiff(totalReal - prevSum);
-    } else {
-      sumDiff.innerHTML = '—';
-    }
-
-    const points = list
+    // График — только за выбранный месяц (или все, если месяц не выбран)
+    const monthList = monthRows()
       .slice()
       .filter(r => r.date)
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .map(r => ({ label: r.date, value: Number(r.real) || 0 }));
+      .sort((a, b) => a.date.localeCompare(b.date));
 
-    charts.drawLineChart(lineChart, points);
+    const points = monthList.map(r => ({
+      label: r.date,
+      value: chartMetric === 'gross' ? (Number(r.gross) || 0) : (Number(r.real) || 0)
+    }));
+
+    charts.drawLineChart(lineChart, points, {
+      color: chartMetric === 'gross' ? '#8b5cf6' : '#a855f7',
+      ariaLabel: chartMetric === 'gross' ? 'График вала' : 'График реализации'
+    });
+
+    renderPrintExtra(monthList);
   }
 
   function renderQuality(list) {
@@ -186,7 +203,6 @@
       return;
     }
 
-    // Карточки (мобильные)
     const cards = list.map(r => {
       const idx = rows.indexOf(r);
       const diff = diffForRow(r, rows);
@@ -214,7 +230,6 @@
         </div>`;
     }).join('');
 
-    // Таблица (десктоп)
     const trs = list.map(r => {
       const idx = rows.indexOf(r);
       const diff = diffForRow(r, rows);
@@ -273,6 +288,116 @@
       btn.addEventListener('click', () => startEdit(Number(btn.dataset.edit)));
     });
   }
+
+  /* ---------- печать: два графика + три таблицы ---------- */
+  function renderPrintExtra(monthList) {
+    if (!printExtra) return;
+
+    const chartPoints = monthList.map(r => ({ label: r.date, value: Number(r.real) || 0 }));
+    const chartPointsGross = monthList.map(r => ({ label: r.date, value: Number(r.gross) || 0 }));
+
+    const tmpReal = document.createElement('div');
+    const tmpGross = document.createElement('div');
+    charts.drawLineChart(tmpReal, chartPoints, { color: '#a855f7', ariaLabel: 'График реализации' });
+    charts.drawLineChart(tmpGross, chartPointsGross, { color: '#8b5cf6', ariaLabel: 'График вала' });
+
+    function tableFor(key, title) {
+      const sorted = monthList.slice().sort((a, b) => a.date.localeCompare(b.date));
+      let total = 0;
+      const trs = sorted.map(r => {
+        const v = Number(r[key]) || 0;
+        total += v;
+        return `<tr><td>${r.date || '—'}</td><td style="text-align:right">${fmt(v)}</td></tr>`;
+      }).join('');
+      return `
+        <div class="print-table">
+          <h4>${title}</h4>
+          <table>
+            <thead><tr><th>Дата</th><th style="text-align:right">Значение</th></tr></thead>
+            <tbody>${trs}
+              <tr><td><b>Итого</b></td><td style="text-align:right" class="detail-total">${fmt(total)}</td></tr>
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    printExtra.innerHTML = `
+      <div class="print-charts">
+        <div class="print-chart">
+          <h4>Реализация</h4>
+          ${tmpReal.innerHTML}
+        </div>
+        <div class="print-chart">
+          <h4>Вал</h4>
+          ${tmpGross.innerHTML}
+        </div>
+      </div>
+      <div class="print-tables">
+        ${tableFor('gross', 'Вал по дням')}
+        ${tableFor('real', 'Реализация по дням')}
+        ${tableFor('feed', 'Выпойка по дням')}
+      </div>`;
+  }
+
+  /* ---------- модальное окно детализации ---------- */
+  function openDetail(metricKey, title) {
+    const list = monthRows()
+      .slice()
+      .filter(r => r.date)
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    if (!list.length) {
+      modalTitle.textContent = title;
+      modalBody.innerHTML = '<div class="empty">Нет данных за выбранный период.</div>';
+      modalBackdrop.classList.add('open');
+      return;
+    }
+
+    let total = 0;
+    const trs = list.map(r => {
+      const v = Number(r[metricKey]) || 0;
+      total += v;
+      const d = new Date(r.date + 'T00:00:00');
+      const dateStr = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      return `<tr><td>${dateStr}</td><td class="num">${fmt(v)}</td></tr>`;
+    }).join('');
+
+    modalTitle.textContent = title;
+    modalBody.innerHTML = `
+      <table class="detail-table">
+        <thead><tr><th>Дата</th><th style="text-align:right">Значение</th></tr></thead>
+        <tbody>
+          ${trs}
+          <tr><td><b>Итого</b></td><td class="num detail-total">${fmt(total)}</td></tr>
+        </tbody>
+      </table>`;
+    modalBackdrop.classList.add('open');
+  }
+
+  function closeModal() {
+    modalBackdrop.classList.remove('open');
+  }
+
+  modalClose.addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  cardGross.addEventListener('click', () => openDetail('gross', 'Вал по дням'));
+  cardFeed.addEventListener('click', () => openDetail('feed', 'Выпойка по дням'));
+  cardReal.addEventListener('click', () => openDetail('real', 'Реализация по дням'));
+
+  /* ---------- переключатель графика ---------- */
+  chartSwitch.addEventListener('click', (e) => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    chartMetric = btn.dataset.metric;
+    chartSwitch.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+    renderAll();
+  });
 
   function renderAll() {
     const list = filteredRows();
@@ -396,13 +521,11 @@
     e.target.value = '';
   });
 
-  /* кнопка «Наверх» */
   window.addEventListener('scroll', () => {
     toTop.classList.toggle('show', window.scrollY > 400);
   });
   toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
-  /* переключатель темы (двойной клик по логотипу) */
   const headMouse = document.querySelector('.head-mouse');
   if (headMouse) {
     headMouse.addEventListener('dblclick', () => {
@@ -414,7 +537,6 @@
     document.body.classList.add('light');
   }
 
-  /* ---------- splash ---------- */
   (function splashInit() {
     const splash = document.getElementById('splash');
     if (!splash) return;
@@ -428,7 +550,6 @@
   renderAll();
 })();
 
-/* ---------- PWA: service worker ---------- */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch((err) => {
