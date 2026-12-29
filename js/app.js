@@ -1,8 +1,8 @@
 /* Молоко — журнал. Логика с Firebase */
 import { auth, db, ref, get, set, update, push, onValue, remove } from './firebase.js';
 import { initAuth } from './auth.js';
-import './storage.js';   // подключает window.MilkStorage (экспорт/импорт JSON)
-import './charts.js';    // подключает window.MilkCharts (SVG-графики)
+import './storage.js';
+import './charts.js';
 
 const storage = window.MilkStorage;
 const charts = window.MilkCharts;
@@ -40,11 +40,11 @@ const cardGross = document.getElementById('cardGross');
 const cardFeed = document.getElementById('cardFeed');
 const cardReal = document.getElementById('cardReal');
 
-let rows = [];              // записи (из Firebase)
-let rowKeys = [];           // ключи Firebase для записей
+let rows = [];
+let rowKeys = [];
 let editingIndex = null;
 let chartMetric = 'real';
-let user = null;            // текущий пользователь Firebase Auth
+let user = null;
 
 const GRADES = [
   { label: 'Экстра', color: '#34d399' },
@@ -75,7 +75,6 @@ function averageBy(list, key) {
   return vals.reduce((a, b) => a + b, 0) / vals.length;
 }
 
-/* --- Вкладки --- */
 function activateTab(name) {
   document.querySelectorAll('.tab-panel').forEach(p => {
     p.classList.toggle('active', p.id === 'tab-' + name);
@@ -88,7 +87,6 @@ document.querySelectorAll('.bottom-tab').forEach(btn => {
   btn.addEventListener('click', () => activateTab(btn.dataset.tab));
 });
 
-/* --- Разница --- */
 function diffForRow(row, list) {
   const mode = diffModeEl.value;
   const realOf = (r) => Number(r.real) || 0;
@@ -130,7 +128,6 @@ function monthRows() {
   return rows.filter(r => r.date && r.date.startsWith(monthFilter.value));
 }
 
-/* --- Обзор --- */
 function renderOverview(list) {
   const totalReal = sumBy(list, 'real');
   overviewTotal.textContent = fmt(totalReal);
@@ -140,7 +137,6 @@ function renderOverview(list) {
   sumReal.textContent = fmt(totalReal);
 
   const monthList = monthRows().slice().filter(r => r.date).sort((a, b) => a.date.localeCompare(b.date));
-
   const points = monthList.map(r => ({
     label: r.date,
     value: chartMetric === 'gross' ? (Number(r.gross) || 0) : (Number(r.real) || 0)
@@ -153,7 +149,6 @@ function renderOverview(list) {
   });
 }
 
-/* --- Качество --- */
 function renderQuality(list) {
   const counts = {};
   GRADES.forEach(g => counts[g.label] = 0);
@@ -188,7 +183,6 @@ function renderQuality(list) {
   }).join('');
 }
 
-/* --- Журнал --- */
 function renderJournal(list) {
   if (!list.length) {
     tableWrap.innerHTML = '<div class="empty">Нет данных за выбранный период.</div>';
@@ -283,7 +277,6 @@ function renderJournal(list) {
   });
 }
 
-/* --- Общий рендер --- */
 function renderAll() {
   const list = filteredRows();
   renderOverview(list);
@@ -291,7 +284,6 @@ function renderAll() {
   renderJournal(list);
 }
 
-/* --- Форма --- */
 function resetForm() {
   const d = document.getElementById('date').value;
   form.reset();
@@ -366,7 +358,6 @@ cancelEditBtn.addEventListener('click', () => {
   }
 });
 
-/* --- Детализация --- */
 function openDetail(metricKey, title) {
   const list = monthRows().slice().filter(r => r.date).sort((a, b) => a.date.localeCompare(b.date));
   if (!list.length) {
@@ -398,7 +389,6 @@ function closeModal() { modalBackdrop.classList.remove('open'); }
 modalClose.addEventListener('click', closeModal);
 modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
 
-/* --- Печать --- */
 function openPrintModal() { printModalBackdrop.classList.add('open'); }
 function closePrintModal() { printModalBackdrop.classList.remove('open'); }
 printModalClose.addEventListener('click', closePrintModal);
@@ -420,7 +410,6 @@ function openPrintPage(orient) {
 printPortrait.addEventListener('click', () => openPrintPage('portrait'));
 printLandscape.addEventListener('click', () => openPrintPage('landscape'));
 
-/* --- Переключатель графика --- */
 chartSwitch.addEventListener('click', (e) => {
   const btn = e.target.closest('.chip');
   if (!btn) return;
@@ -437,7 +426,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeModal(); closePrintModal(); }
 });
 
-/* --- Фильтр и режим --- */
 monthFilter.addEventListener('change', renderAll);
 diffModeEl.addEventListener('change', renderAll);
 document.getElementById('printBtn').addEventListener('click', openPrintModal);
@@ -448,7 +436,6 @@ document.getElementById('importInput').addEventListener('change', (e) => {
   storage.importJSON(file, async (err, data) => {
     if (err) { alert('Не удалось прочитать файл: ' + err.message); return; }
     if (!confirm('Заменить текущие данные импортированными?')) return;
-    // импорт: пишем в Firebase
     for (const r of data) {
       await push(ref(db, 'milk/rows'), r);
     }
@@ -470,7 +457,6 @@ if (headMouse) {
 }
 if (localStorage.getItem('milk-theme') === 'light') document.body.classList.add('light');
 
-/* --- Splash --- */
 (function splashInit() {
   const splash = document.getElementById('splash');
   if (!splash) return;
@@ -481,17 +467,31 @@ if (localStorage.getItem('milk-theme') === 'light') document.body.classList.add(
   }, 2200);
 })();
 
-/* --- Проверка статуса (enabled + подписка) --- */
+/* --- Запись пользователя в базу --- */
+async function registerUser(u) {
+  if (!u) return;
+  const userRef = ref(db, `users/${u.uid}`);
+  const snap = await get(userRef);
+  const data = {
+    name: u.email || 'Пользователь',
+    app: 'milk',
+    updatedAt: new Date().toISOString()
+  };
+  if (!snap.exists()) {
+    data.createdAt = new Date().toISOString();
+  }
+  await set(userRef, { ...(snap.val() || {}), ...data });
+}
+
+/* --- Статус (enabled + подписка) --- */
 let appEnabled = true;
 let subExpires = null;
 
 async function checkStatus() {
   if (!user) return;
-  // enabled
   const enSnap = await get(ref(db, 'apps/milk/enabled'));
   appEnabled = enSnap.exists() ? enSnap.val() : true;
 
-  // подписка
   const subSnap = await get(ref(db, `subscriptions/milk/${user.uid}`));
   subExpires = subSnap.exists() ? subSnap.val() : null;
 
@@ -502,11 +502,9 @@ function applyStatus() {
   const expired = subExpires && new Date(subExpires) < new Date();
   const blocked = (appEnabled === false) || expired;
 
-  // блокировка ввода
   const submitEl = document.getElementById('submitBtn');
   if (blocked) {
     if (submitEl) submitEl.disabled = true;
-    // баннер
     let banner = document.getElementById('statusBanner');
     if (!banner) {
       banner = document.createElement('div');
@@ -524,7 +522,7 @@ function applyStatus() {
   }
 }
 
-/* --- Подписка на изменения milk/rows --- */
+/* --- Подписка на milk/rows --- */
 function subscribeRows() {
   const rowsRef = ref(db, 'milk/rows');
   onValue(rowsRef, (snap) => {
@@ -536,13 +534,13 @@ function subscribeRows() {
   });
 }
 
-/* --- Миграция из localStorage (один раз) --- */
+/* --- Миграция из localStorage --- */
 async function migrateIfNeeded() {
   const legacy = storage.loadRows();
   if (!legacy || !legacy.length) return;
 
   const snap = await get(ref(db, 'milk/rows'));
-  if (snap.exists()) return; // в базе уже что-то есть — не мигрируем
+  if (snap.exists()) return;
 
   if (!confirm('Перенести существующие записи из локального хранилища в облако?')) return;
   for (const r of legacy) {
@@ -555,6 +553,7 @@ async function migrateIfNeeded() {
 initAuth(
   async (u) => {
     user = u;
+    await registerUser(u);
     await migrateIfNeeded();
     subscribeRows();
     await checkStatus();
@@ -568,7 +567,6 @@ initAuth(
   }
 );
 
-/* --- Дата по умолчанию --- */
 if (!document.getElementById('date').value) {
   const t = new Date();
   document.getElementById('date').value =
