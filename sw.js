@@ -1,20 +1,21 @@
-const CACHE_NAME = 'milk-journal-v12';
+const CACHE_NAME = 'milk-journal-v14';
 const ASSETS = [
   './',
   './index.html',
+  './print.html',
   './css/style.css',
   './js/storage.js',
   './js/charts.js',
   './js/app.js',
+  './js/firebase.js',
+  './js/auth.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
   self.skipWaiting();
 });
 
@@ -29,6 +30,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return; // gstatic и др. — в сеть
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request).then((response) => {
